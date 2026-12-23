@@ -1,0 +1,6 @@
+[requires]
+catch2/3.8.1
+
+[generators]
+CMakeDeps
+CMakeToolchain
