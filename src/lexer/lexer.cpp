@@ -1,7 +1,5 @@
 #include "lexer.hpp"
 #include "consume/consume.hpp"
-#include <charconv>
-#include <cstdint>
 #include <stdexcept>
 #include <utility>
 
@@ -9,10 +7,7 @@ std::vector<Token> Lexer::consume(std::string source) {
     return Consume(std::move(source), false).scan();
 }
 
-std::vector<Token> Lexer::forHighlight(std::string source, std::string_view /*lexerId*/) {
-    return Consume(std::move(source), true).scan();
-}
-
+//Pretvara \r\n -> \n
 std::string Lexer::normalize(std::string source) {
     std::size_t write = 0;
     for (std::size_t read = 0; read < source.size(); ++read) {
@@ -63,18 +58,25 @@ Kind Lexer::symbol(std::string_view text) {
     throw std::invalid_argument("Nepoznat simbol: " + std::string(text));
 }
 
+//Proverava da li je broj u ispravnom formatu i unutar opsega za integer
 void Lexer::checkNumber(std::string_view text, int line, int column) {
     auto digits = text;
-    if (digits.starts_with('+')) digits.remove_prefix(1);
-    std::int32_t value;
-    const auto end = digits.data() + digits.size();
-    const auto result = std::from_chars(digits.data(), end, value);
-    if (result.ec != std::errc{} || result.ptr != end || text.starts_with("+-")) {
+    if (digits.starts_with('+') || digits.starts_with('-')) digits.remove_prefix(1);
+
+    if (digits.empty() || digits.find_first_not_of("0123456789") != std::string_view::npos) {
+        throw std::runtime_error("Leksicka greska " + std::to_string(line) + ":"
+            + std::to_string(column) + ": neispravan ceo broj: " + std::string(text));
+    }
+
+    while (digits.starts_with('0')) digits.remove_prefix(1);
+    const std::string_view limit = text.starts_with('-') ? "2147483648" : "2147483647";
+    if (digits.size() > limit.size() || (digits.size() == limit.size() && digits > limit)) {
         throw std::runtime_error("Leksicka greska " + std::to_string(line) + ":"
             + std::to_string(column) + ": ceo broj je van opsega int: " + std::string(text));
     }
 }
 
+//Proverava da li string sadrzi samo validne karaktere
 void Lexer::checkString(std::string_view text, int line, int column) {
     for (std::size_t i = 1; i + 1 < text.size(); ++i) {
         const unsigned char c = text[i];

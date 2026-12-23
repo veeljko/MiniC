@@ -25,8 +25,6 @@ bool isEscapeChar(char c) {
     return c == 'n' || c == 't' || c == 'r' || c == '0'
         || c == '\\' || c == '\'' || c == '"';
 }
-
-
 }
 
 Consume::Consume(std::string source, bool tolerant)
@@ -37,7 +35,7 @@ std::vector<Token> Consume::scan() {
         try {
             scanOne();
         } catch (const std::runtime_error&) {
-            if (!tolerant) throw;
+            if (!tolerant) throw std::runtime_error("Greska pri citanju tokena");
         }
     }
     if (tokens.empty() || tokens.back().kind != EF) {
@@ -57,7 +55,7 @@ void Consume::scanOne() {
         while (!atEnd() && peek() != '\n') consume();
         return;
     }
-
+    //Dodaje token u vektor
     auto emit = [&](Kind kind) {
         add(kind, source.substr(start, current - start), startLine, startColumn);
     };
@@ -66,7 +64,10 @@ void Consume::scanOne() {
             + ":" + std::to_string(startColumn) + ": " + message);
     };
 
-    if (c == '\'') {
+    //'\'' -> '
+    //'\\' -> '\'
+    //Ovo prverava npr 'a' i escape znakone '\n', '\t' itd
+    if (c == '\'') { 
         if (atEnd() || peek() == '\'' || peek() == '\n') {
             throw error("Nedovrseni karakter");
         }
@@ -78,12 +79,14 @@ void Consume::scanOne() {
         return emit(CHAR_LITERAL);
     }
 
+    //Proverava da i je vrednost hex
     if (c == '0' && match('x')) {
         if (!isHexDigit(peek())) throw error("0x nema hex nastavak");
         while (isHexDigit(peek())) consume();
         return emit(HEX_LITERAL);
     }
-
+    //Proverava da li je broj u ispravnom formatu
+    //3.14, 1e9, 25 su primeri ispravnih formata
     if (isDigit(c)) {
         while (isDigit(peek())) consume();
         bool real = false;
@@ -101,17 +104,20 @@ void Consume::scanOne() {
         return emit(real ? REAL_LITERAL : NUMBER);
     }
 
+    //Proverava da li je identifiktor
     if (isIdentStart(c)) {
         while (isIdentPart(peek())) consume();
         return emit(Lexer::keywordOrIdent(std::string_view(source).substr(start, current - start)));
     }
 
+    //Proverava da li je string
     if (c == '"') {
         while (!atEnd() && peek() != '"' && peek() != '\\') consume();
         if (!match('"')) throw error("Nezavrsen ili neispravan string literal");
         return emit(STRING_LITERAL);
     }
 
+    //Logicni operatori i dodela
     if (c == '=' || c == '!' || c == '<' || c == '>') match('=');
     const auto text = std::string_view(source).substr(start, current - start);
     try {
@@ -133,6 +139,7 @@ char Consume::peek() const {
     return atEnd() ? '\0' : source[current];
 }
 
+//Inkrimentuje pokazivac current
 char Consume::consume() {
     const char c = source[current++];
     if (c == '\n') {
@@ -143,7 +150,7 @@ char Consume::consume() {
     }
     return c;
 }
-
+//Da li trenutni karakter ima ocekivanu vrednost
 bool Consume::match(char expected) {
     if (atEnd() || peek() != expected) return false;
     consume();

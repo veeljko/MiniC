@@ -7,7 +7,6 @@
 class Lexer final {
 public:
     static std::vector<Token> consume(std::string source);
-    static std::vector<Token> forHighlight(std::string source, std::string_view lexerId);
 
 private:
     Lexer() = delete;

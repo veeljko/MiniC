@@ -1,4 +1,5 @@
 #include "lexer/lexer.hpp"
+#include "lexer/consume/consume.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <initializer_list>
 #include <stdexcept>
@@ -92,7 +93,7 @@ TEST_CASE("Strict errors point to the start of the invalid token", "[lexer]") {
 }
 
 TEST_CASE("Highlighting recovers after errors and tolerates incomplete input", "[lexer]") {
-    const auto tokens = Lexer::forHighlight("int @x = 0x; 1e+ print \"open", "consume");
+    const auto tokens = Consume("int @x = 0x; 1e+ print \"open", true).scan();
     checkTokens(tokens, {{INT, "int"}, {IDENT, "x"}, {ASSIGN, "="}, {SEMICOLON, ";"}, {PRINT, "print"}});
     CHECK(tokens[1].column == 6);
     CHECK(tokens[4].column == 18);
