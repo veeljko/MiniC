@@ -1,8 +1,6 @@
 # MiniC
 
-MiniC is a programming language project written in C++20. The initial executable prints `Hello, World!`.
-
-## Tested on Windows
+MiniC is a programming language project written in C++20.
 
 - CMake 4.5.2
 - GCC (g++) 13.1.0
