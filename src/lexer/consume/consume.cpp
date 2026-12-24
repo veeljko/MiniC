@@ -9,6 +9,10 @@ bool isDigit(char c) {
     return c >= '0' && c <= '9';
 }
 
+bool isOctDigit(char c) {
+    return c >= '0' && c <= '7';
+}
+
 bool isHexDigit(char c) {
     return isDigit(c) || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
 }
@@ -35,7 +39,7 @@ std::vector<Token> Consume::scan() {
         try {
             scanOne();
         } catch (const std::runtime_error&) {
-            if (!tolerant) throw std::runtime_error("Greska pri citanju tokena");
+            if (!tolerant) throw;
         }
     }
     if (tokens.empty() || tokens.back().kind != EF) {
@@ -85,6 +89,17 @@ void Consume::scanOne() {
         while (isHexDigit(peek())) consume();
         return emit(HEX_LITERAL);
     }
+
+    if (c == '0' && match('o')) {
+        if (!isDigit(peek())) throw error("Nedostaju cifre posle 0o");
+        bool valid = true;
+        while (isDigit(peek())) {
+            if (!isOctDigit(consume())) valid = false;
+        }
+        if (!valid) throw error("Oktalni broj moze sadrzati samo cifre od 0 do 7");
+        return emit(OCT_LITERAL);
+    }
+
     //Proverava da li je broj u ispravnom formatu
     //3.14, 1e9, 25 su primeri ispravnih formata
     if (isDigit(c)) {

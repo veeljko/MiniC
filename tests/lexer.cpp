@@ -46,6 +46,18 @@ TEST_CASE("Adjacent symbols use the longest matching operator", "[lexer]") {
     });
 }
 
+TEST_CASE("Octal literals require the 0o prefix and digits 0 through 7", "[lexer]") {
+    checkTokens(Lexer::consume("0o0+0o1234567 007 0o077"), {
+        {OCT_LITERAL, "0o0"}, {PLUS, "+"}, {OCT_LITERAL, "0o1234567"},
+        {NUMBER, "007"}, {OCT_LITERAL, "0o077"}
+    });
+    for (const auto* input : {"0o", "0oA", "0o8", "0o79", "0o187"}) {
+        CAPTURE(input);
+        REQUIRE_THROWS_AS(Lexer::consume(input), std::runtime_error);
+    }
+    checkTokens(Consume("0o187;0o7", true).scan(), {{SEMICOLON, ";"}, {OCT_LITERAL, "0o7"}});
+}
+
 TEST_CASE("Numeric literals retain their spelling and exponent signs", "[lexer]") {
     checkTokens(Lexer::consume("-42 0 0xAf09 0.25 1e3 2E+5 3.14e-2"), {
         {MINUS, "-"}, {NUMBER, "42"}, {NUMBER, "0"}, {HEX_LITERAL, "0xAf09"},
