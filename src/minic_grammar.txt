@@ -1,6 +1,7 @@
 Zapis:
 	{ X } znači nula ili više ponavljanja, a [ X ] opcioni deo.
-	IDENT, NUMBER, STRING_LITERAL i EOF su tokeni koje daje leksička analiza.
+	IDENT, NUMBER, HEX_LITERAL, OCT_LITERAL, STRING_LITERAL i EOF su tokeni koje daje leksička analiza.
+	HEX_LITERAL ima prefiks 0x i heksadecimalne cifre, a OCT_LITERAL prefiks 0o i cifre od 0 do 7.
 	STRING_LITERAL je tekst između dvostrukih navodnika, u jednom redu, 
     sa vidljivim ASCII znakovima osim navodnika i obrnute kose crte, bez escape sekvenci.
 	Razmaci i komentari se preskaču tokom leksičke analize.
@@ -28,4 +29,4 @@ term        = factor { ("+" | "-") factor } ;
 factor      = unary { ("*" | "/") unary } ;
 unary       = ("-" | "!") unary | primary ;
 
-primary     = NUMBER | STRING_LITERAL | "true" | "false" | functionCall | IDENT | "(" expression ")" ;
+primary     = NUMBER | HEX_LITERAL | OCT_LITERAL | STRING_LITERAL | "true" | "false" | functionCall | IDENT | "(" expression ")" ;

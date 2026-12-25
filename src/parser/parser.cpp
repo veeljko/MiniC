@@ -222,14 +222,21 @@ Expr RecursiveParser::unary() {
     return primary();
 }
 
-// primary     = NUMBER | STRING_LITERAL | "true" | "false" | functionCall | IDENT | "(" expression ")" ;
+// primary     = NUMBER | HEX_LITERAL | OCT_LITERAL | STRING_LITERAL | "true" | "false" | functionCall | IDENT | "(" expression ")" ;
 Expr RecursiveParser::primary() {
-    if (match({NUMBER})) {
-        const auto& text = previous().lexeme;
+    if (match({NUMBER, HEX_LITERAL, OCT_LITERAL})) {
+        const Token& token = previous();
+        std::string_view text = token.lexeme;
+        int base = 10;
+        if (token.kind == HEX_LITERAL || token.kind == OCT_LITERAL) {
+            base = token.kind == HEX_LITERAL ? 16 : 8;
+            text = text.substr(2); // Preskoči prefiks 0x ili 0o.
+        }
+
         int value;
         const auto end = text.data() + text.size();
-        const auto [ptr, ec] = std::from_chars(text.data(), end, value);
-        if (ec != std::errc{} || ptr != end) throw error(previous(), "neispravan ili prevelik ceo broj");
+        const auto [ptr, ec] = std::from_chars(text.data(), end, value, base);
+        if (ec != std::errc{} || ptr != end) throw error(token, "neispravan ili prevelik ceo broj");
         return {IntLiteral{value}};
     }
     if (match({STRING_LITERAL})) {

@@ -9,6 +9,26 @@ ast::Program parse(std::string source) {
 }
 }
 
+TEST_CASE("Integer literals use the base specified by their prefix", "[parser]") {
+    auto program = parse("int f(){return 0xAf + 0o17 * 010;}");
+    CHECK(AstPrinter::format(program) == R"(Program
+  Function int f()
+    Block
+      Return
+        Binary +
+          IntLiteral 175
+          Binary *
+            IntLiteral 15
+            IntLiteral 10
+)");
+}
+
+TEST_CASE("Hexadecimal and octal literals respect the int range", "[parser]") {
+    REQUIRE_NOTHROW(parse("int f(){return 0x7fffffff == 0o17777777777;}"));
+    REQUIRE_THROWS_AS(parse("int f(){return 0x80000000;}"), std::invalid_argument);
+    REQUIRE_THROWS_AS(parse("int f(){return 0o20000000000;}"), std::invalid_argument);
+}
+
 TEST_CASE("AST preserves precedence, associativity, grouping and unary operators", "[parser]") {
     auto program = parse("bool f(int a, bool b) { return a - 2 - 3 * -(4 + 5) < 0 == !b; }");
     CHECK(AstPrinter::format(program) == R"(Program
