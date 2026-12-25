@@ -5,8 +5,8 @@ MiniC is a compiler project for a small C-like language, written in C++20.
 ## Requirements
 
 Run the commands below in PowerShell from the repository root. Make sure
-`g++`, `cmake` and `ninja` are on your PATH. Building the tests also requires
-`conan`, which downloads Catch2 for you.
+`g++`, `cmake`, `ninja` and `conan` are on your PATH. Conan installs
+magic_enum for the lexer and Catch2 for the tests.
 
 | Tool | Version tested on Windows x64 | Purpose |
 | --- | --- | --- |
@@ -14,12 +14,14 @@ Run the commands below in PowerShell from the repository root. Make sure
 | CMake | 4.5.2 | Configure the build and run tests with CTest |
 | Ninja | 1.13.2 | Build the executable and tests |
 | Conan | 2.36.0 | Install dependencies |
+| magic_enum | 0.9.7 | Print enum names |
 | Catch2 | 3.8.1 | Define and run test cases |
 
 ## Build and run
 
 ```powershell
-cmake -S . -B build -G Ninja -DCMAKE_CXX_COMPILER=g++
+conan install . -of build/deps -pr:a ./mingw.profile --build=missing
+cmake -S . -B build -G Ninja --toolchain build/deps/conan_toolchain.cmake -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 .\build\minic.exe
 ```
@@ -28,12 +30,10 @@ After editing the source, repeat the last two commands.
 
 ## Run the tests
 
-The following setup uses your default Conan profile. If it targets MSVC or
-another compiler, add `-pr:a ./mingw.profile` to the first command to use
-the bundled Windows x64 profile for GCC 13, C++20 and Ninja.
+The bundled MinGW profile targets GCC 13, C++20 and Ninja on Windows x64.
 
 ```powershell
-conan install . -of build/deps --build=missing
+conan install . -of build/deps -pr:a ./mingw.profile --build=missing
 cmake -S . -B build/tests -G Ninja --toolchain build/deps/conan_toolchain.cmake -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
 ```
 

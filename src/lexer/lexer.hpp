@@ -7,6 +7,7 @@
 class Lexer final {
 public:
     static std::vector<Token> consume(std::string source);
+    static void printTokens(const std::vector<Token>& tokens);
 
 private:
     Lexer() = delete;

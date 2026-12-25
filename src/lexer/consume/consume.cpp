@@ -89,7 +89,7 @@ void Consume::scanOne() {
         while (isHexDigit(peek())) consume();
         return emit(HEX_LITERAL);
     }
-
+    //Proverava da li je broj u ispravnom zapisu za oktalni broj
     if (c == '0' && match('o')) {
         if (!isDigit(peek())) throw error("Nedostaju cifre posle 0o");
         bool valid = true;

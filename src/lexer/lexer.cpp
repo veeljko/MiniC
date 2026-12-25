@@ -1,5 +1,11 @@
 #include "lexer.hpp"
 #include "consume/consume.hpp"
+#include <magic_enum/magic_enum.hpp>
+#include <filesystem>
+#include <fstream>
+#include <iomanip>
+#include <iostream>
+#include <sstream>
 #include <stdexcept>
 #include <utility>
 
@@ -85,4 +91,35 @@ void Lexer::checkString(std::string_view text, int line, int column) {
                 + std::to_string(column + i) + ": string literal podrzava samo vidljive ASCII znakove");
         }
     }
+}
+
+
+void Lexer::printTokens(const std::vector<Token>& tokens) {
+    std::ostringstream output;
+    output << std::left;
+    for (const auto& token : tokens) {
+        const auto position = std::to_string(token.column) + ":" + std::to_string(token.line);
+        output << std::setw(12) << position << "  ";
+        if (!token.lexeme.empty()) output << std::setw(14);
+        // magic_enum sluzi samo za ispis imena enum vrednosti kao stringa.
+        output << magic_enum::enum_name(token.kind);
+        if (!token.lexeme.empty()) output << "  ";
+        for (char c : token.lexeme) {
+            switch (c) {
+                case '\n': output << "\\n"; break;
+                case '\r': output << "\\r"; break;
+                case '\t': output << "\\t"; break;
+                default: output << c;
+            }
+        }
+        output << '\n';
+    }
+
+    const auto path = std::filesystem::path(MINIC_SOURCE_DIR) / "lexer_output.txt";
+    std::ofstream file(path);
+    const auto text = output.str();
+    file << text;
+    file.close();
+    if (!file) throw std::runtime_error("Neuspesan upis u " + path.string());
+    std::cout << text;
 }

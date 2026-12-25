@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.16)
 project(MiniC LANGUAGES CXX)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+find_package(magic_enum CONFIG REQUIRED)
 
 add_library(minic_lexer STATIC
     src/lexer/lexer.cpp
@@ -10,6 +11,8 @@ add_library(minic_lexer STATIC
 )
 target_compile_features(minic_lexer PUBLIC cxx_std_20)
 target_include_directories(minic_lexer PUBLIC src)
+target_link_libraries(minic_lexer PRIVATE magic_enum::magic_enum)
+target_compile_definitions(minic_lexer PRIVATE MINIC_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/src")
 
 add_executable(minic src/main.cpp)
 target_link_libraries(minic PRIVATE minic_lexer)
