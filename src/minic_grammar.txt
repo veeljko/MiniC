@@ -1,0 +1,31 @@
+Zapis:
+	{ X } znači nula ili više ponavljanja, a [ X ] opcioni deo.
+	IDENT, NUMBER, STRING_LITERAL i EOF su tokeni koje daje leksička analiza.
+	STRING_LITERAL je tekst između dvostrukih navodnika, u jednom redu, 
+    sa vidljivim ASCII znakovima osim navodnika i obrnute kose crte, bez escape sekvenci.
+	Razmaci i komentari se preskaču tokom leksičke analize.
+
+program     = functionDecl { functionDecl } EOF ;
+functionDecl = ("int" | "bool") IDENT "(" [ parameter { "," parameter } ] ")" block ;
+parameter   = ("int" | "bool") IDENT ;
+
+statement   = declaration | assignment | callStmt | printStmt | returnStmt | ifStmt | whileStmt | block ;
+declaration = ("int" | "bool" | "string") IDENT "=" expression ";" ;
+assignment  = IDENT "=" expression ";" ;
+callStmt    = functionCall ";" ;
+functionCall = IDENT "(" [ expression { "," expression } ] ")" ;
+printStmt   = "print" "(" expression ")" ";" ;
+returnStmt  = "return" expression ";" ;
+
+ifStmt      = "if" "(" expression ")" statement [ "else" statement ] ;
+whileStmt   = "while" "(" expression ")" block ;
+block       = "{" { statement } "}" ;
+
+expression  = equality ;
+equality    = comparison { ("==" | "!=") comparison } ;
+comparison  = term { ("<" | "<=" | ">" | ">=") term } ;
+term        = factor { ("+" | "-") factor } ;
+factor      = unary { ("*" | "/") unary } ;
+unary       = ("-" | "!") unary | primary ;
+
+primary     = NUMBER | STRING_LITERAL | "true" | "false" | functionCall | IDENT | "(" expression ")" ;

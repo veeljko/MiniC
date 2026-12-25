@@ -4,7 +4,6 @@
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
-#include <iostream>
 #include <sstream>
 #include <stdexcept>
 #include <utility>
@@ -115,11 +114,11 @@ void Lexer::printTokens(const std::vector<Token>& tokens) {
         output << '\n';
     }
 
-    const auto path = std::filesystem::path(MINIC_SOURCE_DIR) / "lexer_output.txt";
+    const auto path = std::filesystem::path(MINIC_SOURCE_DIR) / "out" / "lexer_output.txt";
+    std::filesystem::create_directories(path.parent_path());
     std::ofstream file(path);
     const auto text = output.str();
     file << text;
     file.close();
     if (!file) throw std::runtime_error("Neuspesan upis u " + path.string());
-    std::cout << text;
 }

@@ -14,8 +14,12 @@ target_include_directories(minic_lexer PUBLIC src)
 target_link_libraries(minic_lexer PRIVATE magic_enum::magic_enum)
 target_compile_definitions(minic_lexer PRIVATE MINIC_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/src")
 
+add_library(minic_parser STATIC src/parser/parser.cpp src/parser/ast_printer.cpp)
+target_link_libraries(minic_parser PUBLIC minic_lexer)
+target_compile_definitions(minic_parser PRIVATE MINIC_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/src")
+
 add_executable(minic src/main.cpp)
-target_link_libraries(minic PRIVATE minic_lexer)
+target_link_libraries(minic PRIVATE minic_parser)
 
 option(BUILD_TESTING "Build the MiniC tests" OFF)
 if(BUILD_TESTING)

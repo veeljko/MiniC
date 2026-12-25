@@ -1,4 +1,4 @@
 /build/
 /CMakeUserPresets.json
 .vscode/
-lexer_output.txt
+*output.txt

@@ -1,0 +1,281 @@
+﻿#include "parser.hpp"
+#include <charconv>
+#include <utility>
+
+using namespace ast;
+
+RecursiveParser::RecursiveParser(std::vector<Token> input) : tokens(std::move(input)) {
+    if (tokens.empty() || tokens.back().kind != EF) {
+        throw std::invalid_argument("Parser očekuje listu tokena koja se završava sa EOF");
+    }
+}
+
+// program     = functionDecl { functionDecl } EOF ;
+Program RecursiveParser::parse() {
+    current = 0;
+    std::vector<FunctionDeclaration> functions;
+    if (!check(INT) && !check(BOOL)) throw error(peek(), "očekuje se funkcija");
+
+    do { 
+        functions.push_back(functionDecl()); 
+    }while (check(INT) || check(BOOL));
+    
+    if (current + 1 < tokens.size() && check(EF)) throw error(peek(), "neočekivan EOF");
+    
+    consume(EF, "očekuje se kraj datoteke");
+    return Program{std::move(functions)};
+}
+
+// functionDecl = ("int" | "bool") IDENT "(" [ parameter { "," parameter } ] ")" block ;
+FunctionDeclaration RecursiveParser::functionDecl() {
+    if (!match({INT, BOOL})) throw error(peek(), "očekuje se povratni tip funkcije");
+
+    Token type = previous();
+    Token name = consume(IDENT, "očekuje se ime funkcije");
+    consume(LPAREN, "očekuje se '(' posle imena funkcije");
+    
+    std::vector<Parameter> parameters;
+    if (!check(RPAREN)) {
+        do { 
+            parameters.push_back(parameter()); 
+        }while (match({COMMA}));
+    }
+    consume(RPAREN, "očekuje se ')' posle parametara");
+    return FunctionDeclaration{type, name, std::move(parameters), block()};
+}
+
+// parameter   = ("int" | "bool") IDENT ;
+Parameter RecursiveParser::parameter() {
+    if (!match({INT, BOOL})) throw error(peek(), "očekuje se tip parametra");
+
+    Token type = previous();
+    Token name = consume(IDENT, "očekuje se ime parametra");
+    return Parameter{type, name};
+}
+
+// statement   = declaration | assignment | callStmt | printStmt | returnStmt | ifStmt | whileStmt | block ;
+Stmt RecursiveParser::statement() {
+    if (check(INT) || check(BOOL) || check(STRING)) return {declaration()};
+    if (check(IDENT) && checkNext(LPAREN)) return {callStmt()};
+    if (check(IDENT)) return {assignment()};
+    if (check(PRINT)) return {printStmt()};
+    if (check(RETURN)) return {returnStmt()};
+    if (check(IF)) return {ifStmt()};
+    if (check(WHILE)) return {whileStmt()};
+    if (check(LBRACE)) return {block()};
+    throw error(peek(), "očekuje se naredba");
+}
+
+// declaration = ("int" | "bool" | "string") IDENT "=" expression ";" ;
+VarDeclaration RecursiveParser::declaration() {
+    if (!match({INT, BOOL, STRING})) throw error(peek(), "očekuje se tip promenljive");
+
+    Token type = previous();
+    Token name = consume(IDENT, "očekuje se ime promenljive");
+    consume(ASSIGN, "deklaracija mora da ima početnu vrednost ('=')");
+    
+    Expr initializer = expression();
+    consume(SEMICOLON, "očekuje se ';' posle deklaracije");
+    return VarDeclaration{type, name, std::move(initializer)};
+}
+
+// assignment  = IDENT "=" expression ";" ;
+Assign RecursiveParser::assignment() {
+    Token name = consume(IDENT, "očekuje se ime promenljive");
+    consume(ASSIGN, "očekuje se '=' posle imena promenljive");
+
+    Expr value = expression();
+    consume(SEMICOLON, "očekuje se ';' posle dodele");
+    return Assign{name, std::move(value)};
+}
+
+// callStmt    = functionCall ";" ;
+CallStatement RecursiveParser::callStmt() {
+    FunctionCall call = functionCall();
+    consume(SEMICOLON, "očekuje se ';' posle poziva funkcije");
+    return CallStatement{std::move(call)};
+}
+
+// functionCall = IDENT "(" [ expression { "," expression } ] ")" ;
+FunctionCall RecursiveParser::functionCall() {
+    Token name = consume(IDENT, "očekuje se ime funkcije");
+    consume(LPAREN, "očekuje se '(' posle imena funkcije");
+
+    std::vector<Expr> arguments;
+    if (!check(RPAREN)) {
+        do { 
+            arguments.push_back(expression()); 
+        }while (match({COMMA}));
+    }
+    consume(RPAREN, "očekuje se ')' posle argumenata");
+    return FunctionCall{name, std::move(arguments)};
+}
+
+// printStmt   = "print" "(" expression ")" ";" ;
+Print RecursiveParser::printStmt() {
+    consume(PRINT, "očekuje se 'print'");
+    consume(LPAREN, "očekuje se '(' posle print");
+
+    Expr value = expression();
+    
+    consume(RPAREN, "očekuje se ')' posle print izraza");
+    consume(SEMICOLON, "očekuje se ';' posle print naredbe");
+    return Print{std::move(value)};
+}
+
+// returnStmt  = "return" expression ";" ;
+Return RecursiveParser::returnStmt() {
+    Token keyword = consume(RETURN, "očekuje se 'return'");
+
+    Expr value = expression();
+    
+    consume(SEMICOLON, "očekuje se ';' posle return izraza");
+    return Return{keyword, std::move(value)};
+}
+
+// ifStmt      = "if" "(" expression ")" statement [ "else" statement ] ;
+If RecursiveParser::ifStmt() {
+    Token keyword = consume(IF, "očekuje se 'if'");
+    consume(LPAREN, "očekuje se '(' posle if");
+
+    Expr condition = expression();
+    consume(RPAREN, "očekuje se ')' posle if uslova");
+
+    auto thenBranch = std::make_unique<Stmt>(statement());
+    auto elseBranch = match({ELSE}) ? std::make_unique<Stmt>(statement()) : nullptr;
+    return If{keyword, std::move(condition), std::move(thenBranch), std::move(elseBranch)};
+}
+
+// whileStmt   = "while" "(" expression ")" block ;
+While RecursiveParser::whileStmt() {
+    Token keyword = consume(WHILE, "očekuje se 'while'");
+    consume(LPAREN, "očekuje se '(' posle while");
+    
+    Expr condition = expression();
+    
+    consume(RPAREN, "očekuje se ')' posle while uslova");
+    return While{keyword, std::move(condition), block()};
+}
+
+// block       = "{" { statement } "}" ;
+Block RecursiveParser::block() {
+    consume(LBRACE, "očekuje se '{' na početku bloka");
+    std::vector<Stmt> statements;
+    
+    while (!check(RBRACE) && !check(EF)){
+        statements.push_back(statement());
+    }
+    
+    consume(RBRACE, "očekuje se '}' na kraju bloka");
+    return Block{std::move(statements)};
+}
+
+// expression  = equality ;
+Expr RecursiveParser::expression() { return equality(); }
+
+// equality    = comparison { ("==" | "!=") comparison } ;
+Expr RecursiveParser::equality() {
+    Expr expr = comparison();
+    while (match({EQUAL_EQUAL, BANG_EQUAL})) {
+        Token op = previous();
+        expr = Expr{Binary{std::make_unique<Expr>(std::move(expr)), op, std::make_unique<Expr>(comparison())}};
+    }
+    return expr;
+}
+
+// comparison  = term { ("<" | "<=" | ">" | ">=") term } ;
+Expr RecursiveParser::comparison() {
+    Expr expr = term();
+    while (match({LESS, LESS_EQUAL, GREATER, GREATER_EQUAL})) {
+        Token op = previous();
+        expr = Expr{Binary{std::make_unique<Expr>(std::move(expr)), op, std::make_unique<Expr>(term())}};
+    }
+    return expr;
+}
+
+// term        = factor { ("+" | "-") factor } ;
+Expr RecursiveParser::term() {
+    Expr expr = factor();
+    while (match({PLUS, MINUS})) {
+        Token op = previous();
+        expr = Expr{Binary{std::make_unique<Expr>(std::move(expr)), op, std::make_unique<Expr>(factor())}};
+    }
+    return expr;
+}
+
+// factor      = unary { ("*" | "/") unary } ;
+Expr RecursiveParser::factor() {
+    Expr expr = unary();
+    while (match({STAR, SLASH})) {
+        Token op = previous();
+        expr = Expr{Binary{std::make_unique<Expr>(std::move(expr)), op, std::make_unique<Expr>(unary())}};
+    }
+    return expr;
+}
+
+// unary       = ("-" | "!") unary | primary ;
+Expr RecursiveParser::unary() {
+    if (match({MINUS, BANG})) {
+        Token op = previous();
+        return {Unary{op, std::make_unique<Expr>(unary())}};
+    }
+    return primary();
+}
+
+// primary     = NUMBER | STRING_LITERAL | "true" | "false" | functionCall | IDENT | "(" expression ")" ;
+Expr RecursiveParser::primary() {
+    if (match({NUMBER})) {
+        const auto& text = previous().lexeme;
+        int value;
+        const auto end = text.data() + text.size();
+        const auto [ptr, ec] = std::from_chars(text.data(), end, value);
+        if (ec != std::errc{} || ptr != end) throw error(previous(), "neispravan ili prevelik ceo broj");
+        return {IntLiteral{value}};
+    }
+    if (match({STRING_LITERAL})) {
+        const auto& text = previous().lexeme;
+        return {StringLiteral{text.substr(1, text.size() - 2)}};
+    }
+    if (match({TRUE})) return {BoolLiteral{true}};
+    if (match({FALSE})) return {BoolLiteral{false}};
+    if (check(IDENT) && checkNext(LPAREN)) return {functionCall()};
+    if (match({IDENT})) return {VarReference{previous()}};
+    if (match({LPAREN})) {
+        Expr expr = expression();
+        consume(RPAREN, "očekuje se ')' posle izraza");
+        return expr;
+    }
+    throw error(peek(), "očekuje se izraz");
+}
+
+bool RecursiveParser::match(std::initializer_list<Kind> kinds) {
+    for (Kind kind : kinds) {
+        if (check(kind)) {
+            ++current;
+            return true;
+        }
+    }
+    return false;
+}
+
+Token RecursiveParser::consume(Kind kind, std::string_view message) {
+    if (!check(kind)) throw error(peek(), message);
+    return tokens[current++];
+}
+
+bool RecursiveParser::check(Kind kind) const {
+    return peek().kind == kind;
+}
+
+bool RecursiveParser::checkNext(Kind kind) const {
+    return current + 1 < tokens.size() && tokens[current + 1].kind == kind;
+}
+
+const Token& RecursiveParser::peek() const { return tokens[current]; }
+const Token& RecursiveParser::previous() const { return tokens[current - 1]; }
+
+std::invalid_argument RecursiveParser::error(const Token& token, std::string_view message) const {
+    return std::invalid_argument("Sintaksna greška " + std::to_string(token.line) + ":"
+        + std::to_string(token.column) + " kod '" + (token.kind == EF ? "EOF" : token.lexeme)
+        + "': " + std::string(message));
+}

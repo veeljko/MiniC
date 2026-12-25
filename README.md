@@ -23,10 +23,13 @@ magic_enum for the lexer and Catch2 for the tests.
 conan install . -of build/deps -pr:a ./mingw.profile --build=missing
 cmake -S . -B build -G Ninja --toolchain build/deps/conan_toolchain.cmake -DCMAKE_BUILD_TYPE=Release
 cmake --build build
-.\build\minic.exe
+.\build\minic.exe examples/example1.mc
 ```
 
-After editing the source, repeat the last two commands.
+The executable reads standard input or a file supplied as its only argument
+(`.\build\minic.exe program.mc`). The lexer writes tokens to `src/out/lexer_output.txt`.
+A successful parse replaces `src/out/ast_output.txt`.
+Errors go to standard error and leave the previous tree intact.
 
 ## Run the tests
 

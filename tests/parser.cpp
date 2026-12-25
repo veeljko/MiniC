@@ -1,0 +1,98 @@
+﻿#include "lexer/lexer.hpp"
+#include "parser/parser.hpp"
+#include "parser/ast_printer.hpp"
+#include <catch2/catch_test_macros.hpp>
+
+namespace {
+ast::Program parse(std::string source) {
+    return RecursiveParser(Lexer::consume(std::move(source))).parse();
+}
+}
+
+TEST_CASE("AST preserves precedence, associativity, grouping and unary operators", "[parser]") {
+    auto program = parse("bool f(int a, bool b) { return a - 2 - 3 * -(4 + 5) < 0 == !b; }");
+    CHECK(AstPrinter::format(program) == R"(Program
+  Function bool f(int a, bool b)
+    Block
+      Return
+        Binary ==
+          Binary <
+            Binary -
+              Binary -
+                VarReference a
+                IntLiteral 2
+              Binary *
+                IntLiteral 3
+                Unary -
+                  Binary +
+                    IntLiteral 4
+                    IntLiteral 5
+            IntLiteral 0
+          Unary !
+            VarReference b
+)");
+}
+
+TEST_CASE("Functions, loops and calls retain source order", "[parser]") {
+    auto program = parse(R"(
+        int f() {}
+        int main() {
+            string s = "ok";
+            while (true) { x = x / 2; print(s); }
+            g(f(), false);
+            return 0;
+        }
+    )");
+    CHECK(AstPrinter::format(program) == R"(Program
+  Function int f()
+    Block
+  Function int main()
+    Block
+      VarDeclaration string s
+        StringLiteral "ok"
+      While
+        BoolLiteral true
+        Block
+          Assign x
+            Binary /
+              VarReference x
+              IntLiteral 2
+          Print
+            VarReference s
+      CallStatement
+        FunctionCall g
+          FunctionCall f
+          BoolLiteral false
+      Return
+        IntLiteral 0
+)");
+}
+
+TEST_CASE("Else belongs to the closest unmatched if", "[parser]") {
+    auto program = parse("int f(){ if (a) if (b) return 1; else return 2; }");
+    const auto& outer = std::get<ast::If>(program.functions.at(0).body.statements.at(0).node);
+    CHECK_FALSE(outer.elseBranch);
+    const auto& inner = std::get<ast::If>(outer.thenBranch->node);
+    REQUIRE(inner.elseBranch);
+    CHECK(std::holds_alternative<ast::Return>(inner.elseBranch->node));
+}
+
+TEST_CASE("Parser rejects invalid functions, statements and expressions", "[parser]") {
+    for (auto input : {"", "string f(){}", "int f(string x){}", "int f(){int x;}",
+                       "int f(){while(true) print(1);}", "int f(){return ;}",
+                       "int f(){g(1,);}", "int f(){return 2147483648;}",
+                       "int f(){return (1+2;}", "int f(){} x", "int f(){"}) {
+        CAPTURE(input);
+        REQUIRE_THROWS_AS(parse(input), std::invalid_argument);
+    }
+    REQUIRE_THROWS_AS(RecursiveParser(std::vector<Token>{}), std::invalid_argument);
+}
+
+TEST_CASE("Syntax error reports line, column and unexpected token", "[parser]") {
+    try {
+        parse("int f(){\n  return 1\n}");
+        FAIL("Expected a missing semicolon");
+    } catch (const std::invalid_argument& error) {
+        CHECK(std::string_view(error.what()).find("3:1 kod '}'") != std::string_view::npos);
+    }
+}
