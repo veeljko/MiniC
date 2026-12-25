@@ -18,8 +18,11 @@ add_library(minic_parser STATIC src/parser/parser.cpp src/parser/ast_printer.cpp
 target_link_libraries(minic_parser PUBLIC minic_lexer)
 target_compile_definitions(minic_parser PRIVATE MINIC_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/src")
 
+add_library(minic_analysis STATIC src/analysis/name_resolver.cpp)
+target_link_libraries(minic_analysis PUBLIC minic_parser)
+
 add_executable(minic src/main.cpp)
-target_link_libraries(minic PRIVATE minic_parser)
+target_link_libraries(minic PRIVATE minic_analysis)
 
 option(BUILD_TESTING "Build the MiniC tests" OFF)
 if(BUILD_TESTING)

@@ -9,7 +9,7 @@ int faktorijel(int n) {
 }
 
 int main() {
-    int broj = 5;
+    int broj = 0o10;
     if (broj < 0) {
         print("Broj mora biti nenegativan.");
         return 1;
