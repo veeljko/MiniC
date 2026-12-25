@@ -15,11 +15,7 @@ struct Variable {
 
 class NameResolver {
 public:
-    struct TokenLess {
-        bool operator()(const Token& left, const Token& right) const;
-    };
-
-    using Variables = std::map<Token, Variable, TokenLess>;
+    using Variables = std::map<Token, Variable>;
 
     explicit NameResolver(std::ostream& out);
     Variables analyze(const ast::Program& program);

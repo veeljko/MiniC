@@ -20,4 +20,5 @@ public:
     int column;
 
     Token(Kind kind, std::string lexeme, int line, int column);
+    bool operator<(const Token& other) const;
 };
