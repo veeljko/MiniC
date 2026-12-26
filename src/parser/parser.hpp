@@ -1,5 +1,5 @@
-﻿#pragma once
-#include "ast.hpp"
+#pragma once
+#include "ast/ast.hpp"
 #include <initializer_list>
 #include <stdexcept>
 #include <string_view>

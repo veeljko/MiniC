@@ -1,4 +1,4 @@
-﻿#include "analysis/name_resolver.hpp"
+#include "analysis/name_resolver/name_resolver.hpp"
 #include "lexer/lexer.hpp"
 #include "parser/parser.hpp"
 #include <catch2/catch_test_macros.hpp>

@@ -1,6 +1,6 @@
 #pragma once
 #include "lexer/token/token.hpp"
-#include "parser/ast.hpp"
+#include "parser/ast/ast.hpp"
 #include <map>
 #include <ostream>
 #include <stdexcept>

@@ -1,6 +1,6 @@
-﻿#include "lexer/lexer.hpp"
+#include "lexer/lexer.hpp"
 #include "parser/parser.hpp"
-#include "parser/ast_printer.hpp"
+#include "parser/ast/ast_printer.hpp"
 #include <fstream>
 #include <iostream>
 #include <iterator>

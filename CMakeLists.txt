@@ -14,11 +14,14 @@ target_include_directories(minic_lexer PUBLIC src)
 target_link_libraries(minic_lexer PRIVATE magic_enum::magic_enum)
 target_compile_definitions(minic_lexer PRIVATE MINIC_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/src")
 
-add_library(minic_parser STATIC src/parser/parser.cpp src/parser/ast_printer.cpp)
+add_library(minic_parser STATIC src/parser/parser.cpp src/parser/ast/ast_printer.cpp)
 target_link_libraries(minic_parser PUBLIC minic_lexer)
 target_compile_definitions(minic_parser PRIVATE MINIC_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/src")
 
-add_library(minic_analysis STATIC src/analysis/name_resolver.cpp)
+add_library(minic_analysis STATIC
+    src/analysis/name_resolver/name_resolver.cpp
+    src/analysis/function_resolver/function_resolver.cpp
+)
 target_link_libraries(minic_analysis PUBLIC minic_parser)
 
 add_executable(minic src/main.cpp)
