@@ -23,7 +23,10 @@ public:
 private:
     struct Scope;
     std::ostream& out;
+    //Scopes na sluzi da handlujemo inicijalizaciju iste promenljive u vise scope-ova
+    //samim tim tako i nalazimo greske
     std::vector<std::map<std::string, Variable>> scopes;
+    //Za svaki token mi znamo njegovo ime i njegov tip, zato nam treba variables
     Variables variables;
     int depth = 0;
 

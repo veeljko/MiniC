@@ -29,7 +29,9 @@ cmake --build build
 The executable reads standard input or a file supplied as its only argument
 (`.\build\minic.exe program.mc`). The lexer writes tokens to `src/out/lexer_output.txt`.
 A successful parse replaces `src/out/ast_output.txt`.
-Errors go to standard error and leave the previous tree intact.
+Semantic analysis writes scopes, function signatures, type checks and any semantic
+error to `src/out/analysis_output.txt`. Run `.\build\minic.exe examples/example2.mc`
+to see variable shadowing and function overloading. Errors also go to standard error.
 
 ## Run the tests
 

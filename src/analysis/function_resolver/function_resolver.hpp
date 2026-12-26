@@ -9,6 +9,8 @@ class FunctionResolver final {
 public:
     //Ovde koristimo ast cvor FunctionDeclaration zato sto kasnije hocemo da mapiramo
     //FunctionCall sa njenim FunctionDeclaration
+    //A trenutno u ovom kodu samo za svako definisanje funkcije, mi cuvamo njenu deklaraciju
+    //jer u ast::FunctionDeclaration imamo njen body i njen return type
     using Functions = std::map<std::string, const ast::FunctionDeclaration*>;
 
     FunctionResolver() = default;

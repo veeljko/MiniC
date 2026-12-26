@@ -21,10 +21,12 @@ target_compile_definitions(minic_parser PRIVATE MINIC_SOURCE_DIR="${CMAKE_CURREN
 add_library(minic_analysis STATIC
     src/analysis/name_resolver/name_resolver.cpp
     src/analysis/function_resolver/function_resolver.cpp
+    src/analysis/type_resolver/type_resolver.cpp
 )
 target_link_libraries(minic_analysis PUBLIC minic_parser)
 
 add_executable(minic src/main.cpp)
+target_compile_definitions(minic PRIVATE MINIC_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(minic PRIVATE minic_analysis)
 
 option(BUILD_TESTING "Build the MiniC tests" OFF)

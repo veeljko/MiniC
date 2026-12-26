@@ -1,0 +1,85 @@
+﻿#include "analysis/type_resolver/type_resolver.hpp"
+#include "lexer/lexer.hpp"
+#include "parser/parser.hpp"
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers.hpp>
+#include <sstream>
+
+namespace {
+ast::Program parse(const std::string& source) {
+    return RecursiveParser(Lexer::consume(source)).parse();
+}
+
+TypeResolver::Result analyze(const ast::Program& program, const TypeResolver& resolver) {
+    std::ostringstream names;
+    auto variables = NameResolver(names).analyze(program);
+    auto functions = FunctionResolver().analyze(program);
+    return resolver.analyze(program, variables, functions);
+}
+}
+
+TEST_CASE("Type resolution records each expression and the selected overload", "[types]") {
+    auto program = parse("int main(){ f(true); return f(2); }"
+                         "bool f(bool x){return !x;} int f(int x){return -x;}");
+    auto result = analyze(program, TypeResolver{});
+    const auto& body = program.functions[0].body.statements;
+    const auto& first = std::get<ast::CallStatement>(body[0].node).call;
+    const auto& value = std::get<ast::Return>(body[1].node).value;
+    const auto& second = std::get<ast::FunctionCall>(value.node);
+    CHECK(result.calls.size() == 2);
+    CHECK(result.calls.at(&first) == &program.functions[1]);
+    CHECK(result.calls.at(&second) == &program.functions[2]);
+    CHECK(result.expressionTypes.size() == 7);
+    CHECK(result.expressionTypes.at(&first.arguments[0]) == BOOL);
+    CHECK(result.expressionTypes.at(&value) == INT);
+}
+
+TEST_CASE("Type report includes operators and return paths", "[types]") {
+    auto program = parse("int main(){return 1+1;}");
+    std::ostringstream report;
+    auto result = analyze(program, TypeResolver(report));
+    CHECK(result.expressionTypes.size() == 3);
+    CHECK(report.str() == "  main# → int\n"
+                          "    int + int → int\n"
+                          "    return: int → int\n"
+                          "    sve putanje vraćaju vrednost: da\n");
+}
+
+TEST_CASE("Branches, blocks and loops check types and return paths", "[types]") {
+    auto program = parse(R"(
+        int main(){
+            string s="ok";
+            int x=3;
+            while(x>0){print(s); x=x-1;}
+            if ((x==0)!=false) {return 1;} else return 2;
+        }
+    )");
+    auto result = analyze(program, TypeResolver{});
+    const auto& decl = std::get<ast::VarDeclaration>(program.functions[0].body.statements[0].node);
+    CHECK(result.expressionTypes.at(&decl.initializer) == STRING);
+    for (auto source : {"int main(){}", "int main(){if(true)return 1;}",
+                        "int main(){while(true){return 1;}}"}) {
+        CAPTURE(source);
+        auto invalid = parse(source);
+        REQUIRE_THROWS_WITH(analyze(invalid, TypeResolver{}),
+            "Semantička greška 1:5 kod 'main': ne vraćaju sve putanje vrednost");
+    }
+}
+
+TEST_CASE("Type errors are detected even after return and inside else", "[types]") {
+    for (auto body : {"int x=true;", "bool b=false; b=1;", "if(1)return 2;",
+                      "while(1){}", "print(1+false);", "print(true<2);",
+                      "print(1==true);", "print(\"a\"!=\"b\");", "print(-true);",
+                      "print(!1);", "return false;", "return 0; print(!2);",
+                      "if(true)print(1); else return false;"}) {
+        CAPTURE(body);
+        auto program = parse(std::string("int main(){") + body + "return 0;}");
+        REQUIRE_THROWS_AS(analyze(program, TypeResolver{}), std::invalid_argument);
+    }
+}
+
+TEST_CASE("A missing overload reports the call position and argument types", "[types]") {
+    auto program = parse("int main(){\n  main(1,true,\"x\"); return 0;}");
+    REQUIRE_THROWS_WITH(analyze(program, TypeResolver{}),
+        "Semantička greška 2:3 kod 'main': ne postoji potpis main#IBS");
+}
