@@ -14,11 +14,11 @@ RecursiveParser::RecursiveParser(std::vector<Token> input) : tokens(std::move(in
 Program RecursiveParser::parse() {
     current = 0;
     std::vector<FunctionDeclaration> functions;
-    if (!check(INT) && !check(BOOL)) throw error(peek(), "očekuje se funkcija");
+    if (!check(INT) && !check(BOOL) && !check(AUTO)) throw error(peek(), "očekuje se funkcija");
 
     do { 
         functions.push_back(functionDecl()); 
-    }while (check(INT) || check(BOOL));
+    }while (check(INT) || check(BOOL) || check(AUTO));
     
     if (current + 1 < tokens.size() && check(EF)) throw error(peek(), "neočekivan EOF");
     
@@ -26,9 +26,9 @@ Program RecursiveParser::parse() {
     return Program{std::move(functions)};
 }
 
-// functionDecl = ("int" | "bool") IDENT "(" [ parameter { "," parameter } ] ")" block ;
+// functionDecl = ("int" | "bool" | "auto") IDENT "(" [ parameter { "," parameter } ] ")" block ;
 FunctionDeclaration RecursiveParser::functionDecl() {
-    if (!match({INT, BOOL})) throw error(peek(), "očekuje se povratni tip funkcije");
+    if (!match({INT, BOOL, AUTO})) throw error(peek(), "očekuje se povratni tip funkcije");
 
     Token type = previous();
     Token name = consume(IDENT, "očekuje se ime funkcije");
@@ -55,7 +55,7 @@ Parameter RecursiveParser::parameter() {
 
 // statement   = declaration | assignment | callStmt | printStmt | returnStmt | ifStmt | whileStmt | block ;
 Stmt RecursiveParser::statement() {
-    if (check(INT) || check(BOOL) || check(STRING)) return {declaration()};
+    if (check(INT) || check(BOOL) || check(STRING) || check(AUTO)) return {declaration()};
     if (check(IDENT) && checkNext(LPAREN)) return {callStmt()};
     if (check(IDENT)) return {assignment()};
     if (check(PRINT)) return {printStmt()};
@@ -66,9 +66,9 @@ Stmt RecursiveParser::statement() {
     throw error(peek(), "očekuje se naredba");
 }
 
-// declaration = ("int" | "bool" | "string") IDENT "=" expression ";" ;
+// declaration = ("int" | "bool" | "string" | "auto") IDENT "=" expression ";" ;
 VarDeclaration RecursiveParser::declaration() {
-    if (!match({INT, BOOL, STRING})) throw error(peek(), "očekuje se tip promenljive");
+    if (!match({INT, BOOL, STRING, AUTO})) throw error(peek(), "očekuje se tip promenljive");
 
     Token type = previous();
     Token name = consume(IDENT, "očekuje se ime promenljive");

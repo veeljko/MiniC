@@ -97,6 +97,17 @@ TEST_CASE("Else belongs to the closest unmatched if", "[parser]") {
     CHECK(std::holds_alternative<ast::Return>(inner.elseBranch->node));
 }
 
+TEST_CASE("auto is a local type or a function return type", "[parser]") {
+    auto program = parse("auto f(int x){auto y=x; return y;} auto g(){return f(1);}");
+    CHECK(program.functions.at(0).returnType.kind == AUTO);
+    CHECK(program.functions.at(1).returnType.kind == AUTO);
+    const auto& body = program.functions.at(0).body.statements;
+    CHECK(std::get<ast::VarDeclaration>(body.at(0).node).type.kind == AUTO);
+    REQUIRE_THROWS_AS(parse("int f(auto x){return x;}"), std::invalid_argument);
+    REQUIRE_THROWS_AS(parse("int f(){auto x;}"), std::invalid_argument);
+    REQUIRE_THROWS_AS(parse("int auto(){}"), std::invalid_argument);
+}
+
 TEST_CASE("Parser rejects invalid functions, statements and expressions", "[parser]") {
     for (auto input : {"", "string f(){}", "int f(string x){}", "int f(){int x;}",
                        "int f(){while(true) print(1);}", "int f(){return ;}",

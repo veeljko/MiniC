@@ -29,6 +29,9 @@ TEST_CASE("Empty input produces only EOF at 1:1", "[lexer]") {
 }
 
 TEST_CASE("Keywords must match a whole identifier with exact case", "[lexer]") {
+    checkTokens(Lexer::consume("auto Auto automatic auto_"), {
+        {AUTO, "auto"}, {IDENT, "Auto"}, {IDENT, "automatic"}, {IDENT, "auto_"}
+    });
     checkTokens(Lexer::consume("int bool string true false if else while print return Int if2 _a9 return_"), {
         {INT, "int"}, {BOOL, "bool"}, {STRING, "string"}, {TRUE, "true"}, {FALSE, "false"},
         {IF, "if"}, {ELSE, "else"}, {WHILE, "while"}, {PRINT, "print"}, {RETURN, "return"},

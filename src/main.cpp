@@ -1,3 +1,4 @@
+#include "analysis/auto_resolver/auto_resolver.hpp"
 #include "analysis/function_resolver/function_resolver.hpp"
 #include "analysis/name_resolver/name_resolver.hpp"
 #include "analysis/type_resolver/type_resolver.hpp"
@@ -10,7 +11,7 @@
 #include <iterator>
 #include <utility>
 
-static void analyze(const ast::Program& program) {
+static void analyze(ast::Program& program) {
     const auto path = std::filesystem::path(MINIC_SOURCE_DIR) / "out" / "analysis_output.txt";
     std::filesystem::create_directories(path.parent_path());
     std::ofstream report(path);
@@ -20,10 +21,13 @@ static void analyze(const ast::Program& program) {
         report << "1. Opsezi i promenljive\n";
         auto variables = NameResolver(report).analyze(program);
 
-        report << "\n2. Potpisi funkcija\n";
+        report << "\n2. Zaključivanje tipova za auto\n";
+        AutoResolver(report).analyze(program, variables);
+
+        report << "\n3. Potpisi funkcija\n";
         auto functions = FunctionResolver(report).analyze(program);
 
-        report << "\n3. Tipovi izraza i povratne vrednosti\n";
+        report << "\n4. Tipovi izraza i povratne vrednosti\n";
         TypeResolver(report).analyze(program, variables, functions);
         report << "\nSemantička analiza je uspešna.\n";
     } catch (const std::invalid_argument& error) {
@@ -56,7 +60,7 @@ int main(int argc, char* argv[]) {
         Lexer::printTokens(tokens);
 
         RecursiveParser parser(std::move(tokens));
-        const auto program = parser.parse();
+        auto program = parser.parse();
         AstPrinter::print(program);
         analyze(program);
     } catch (const std::exception& error) {

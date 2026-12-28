@@ -20,7 +20,9 @@ target_compile_definitions(minic_parser PRIVATE MINIC_SOURCE_DIR="${CMAKE_CURREN
 
 add_library(minic_analysis STATIC
     src/analysis/name_resolver/name_resolver.cpp
+    src/analysis/auto_resolver/auto_resolver.cpp
     src/analysis/function_resolver/function_resolver.cpp
+    src/analysis/type_rules.cpp
     src/analysis/type_resolver/type_resolver.cpp
 )
 target_link_libraries(minic_analysis PUBLIC minic_parser)

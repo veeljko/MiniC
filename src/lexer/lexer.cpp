@@ -31,6 +31,7 @@ Kind Lexer::keywordOrIdent(std::string_view text) {
     if (text == "int") return INT;
     if (text == "bool") return BOOL;
     if (text == "string") return STRING;
+    if (text == "auto") return AUTO;
     if (text == "true") return TRUE;
     if (text == "false") return FALSE;
     if (text == "if") return IF;

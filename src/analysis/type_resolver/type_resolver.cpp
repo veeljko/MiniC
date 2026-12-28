@@ -1,32 +1,9 @@
-﻿#include "type_resolver.hpp"
+#include "type_resolver.hpp"
+#include "analysis/type_rules.hpp"
 #include <utility>
 
-namespace {
-std::string typeName(Kind type) {
-    switch (type) {
-        case INT: return "int";
-        case BOOL: return "bool";
-        case STRING: return "string";
-        default: throw std::logic_error("Neočekivan tip: " + std::to_string(type));
-    }
-}
+using namespace type_rules;
 
-std::string position(const Token& token) {
-    return std::to_string(token.line) + ":" + std::to_string(token.column);
-}
-
-std::invalid_argument error(const Token& token, const std::string& message) {
-    return std::invalid_argument("Semantička greška " + position(token)
-        + " kod '" + token.lexeme + "': " + message);
-}
-
-void requireType(Kind actual, Kind expected, const Token& at, const std::string& context) {
-    if (actual != expected) {
-        throw error(at, context + ": očekuje se " + typeName(expected)
-                    + ", dobijen " + typeName(actual));
-    }
-}
-}
 //Samo setuje standard output kroz konstruktor
 TypeResolver::TypeResolver(std::ostream& report) : report(&report) {}
 
@@ -124,8 +101,7 @@ Kind TypeResolver::analyzeExpression(const ast::Expr& expr, Context& ctx) const 
         //Unari se jednostavno odredjuje jer imamo samo 2 slucaja {-, !} i
         //expression koji dolazi nakon toga mora biti INT ili BOOL u zavisnosti
         //od toga da li je u pitanju - ili !
-        type = unary->op.kind == MINUS ? INT : BOOL;
-        requireType(analyzeExpression(*unary->right, ctx), type, unary->op, "unarni operator");
+        type = unaryType(unary->op, analyzeExpression(*unary->right, ctx));
         line(unary->op.lexeme + " " + typeName(type) + " → " + typeName(type));
     } else {
         type = analyzeBinary(std::get<ast::Binary>(expr.node), ctx);
@@ -160,27 +136,7 @@ Kind TypeResolver::analyzeBinary(const ast::Binary& binary, Context& ctx) const 
     Kind left = analyzeExpression(*binary.left, ctx);
     Kind right = analyzeExpression(*binary.right, ctx);
     const auto& op = binary.op;
-    Kind result;
-    switch (op.kind) {
-        case PLUS: case MINUS: case STAR: case SLASH:
-            requireType(left, INT, op, "levi operand");
-            requireType(right, INT, op, "desni operand");
-            result = INT;
-            break;
-        case LESS: case LESS_EQUAL: case GREATER: case GREATER_EQUAL:
-            requireType(left, INT, op, "levi operand");
-            requireType(right, INT, op, "desni operand");
-            result = BOOL;
-            break;
-        case EQUAL_EQUAL: case BANG_EQUAL:
-            if (left == STRING || right == STRING) {
-                throw error(op, "poređenje stringova nije podržano");
-            }
-            requireType(right, left, op, "operandi poređenja jednakosti");
-            result = BOOL;
-            break;
-        default: throw std::logic_error("Neočekivan binarni operator: " + op.lexeme);
-    }
+    Kind result = binaryType(op, left, right);
     line(typeName(left) + " " + op.lexeme + " " + typeName(right) + " → " + typeName(result));
     return result;
 }
