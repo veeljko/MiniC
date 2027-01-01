@@ -87,7 +87,7 @@ public:
                 decl->type.lexeme = typeName(node->type);
                 if (report) {
                     *report << "  " << decl->name.lexeme << " @" << position(decl->name)
-                            << ": auto → " << decl->type.lexeme << '\n';
+                            << ": auto -> " << decl->type.lexeme << '\n';
                 }
             }
         }
@@ -156,7 +156,7 @@ private:
         if (auto* decl = std::get_if<Declaration>(&node.source)) {
             Kind type = inputs.front()->type;
             for (const Node* input : inputs) {
-                requireType(input->type, type, decl->name, "različiti tipovi return izraza");
+                requireType(input->type, type, decl->name, "razliciti tipovi return izraza");
             }
             return type;
         }
@@ -189,7 +189,7 @@ private:
         while (true) {
             if (auto* decl = std::get_if<Declaration>(&node->source)) {
                 if (!seen.insert(node).second) {
-                    throw error(decl->name, "ciklična zavisnost pri zaključivanju tipa auto");
+                    throw error(decl->name, "ciklicna zavisnost pri zakljucivanju tipa auto");
                 }
             }
             node = *std::find_if(node->inputs.begin(), node->inputs.end(),

@@ -17,15 +17,15 @@ TypeResolver::Result TypeResolver::analyze(const ast::Program& program,
     for (const auto& function : program.functions) {
         ctx.returnType = function.returnType.kind;
         if (report) {
-            *report << "  " << FunctionResolver::signature(function) << " → " << typeName(ctx.returnType) << '\n';
+            *report << "  " << FunctionResolver::signature(function) << " -> " << typeName(ctx.returnType) << '\n';
         }
         //Hocemo da proverimo da li se return type funkcije sa return type-om iz definicije
         //Pa krecemo da analiziramo block funckije
         //Funckija se sastoji od bloka, a blok u sebi moze da ima vise statement-a
         analyzeBlock(function.body, ctx);
         bool returns = guaranteesReturn(function.body);
-        line(std::string("sve putanje vraćaju vrednost: ") + (returns ? "da" : "ne"));
-        if (!returns) throw error(function.name, "ne vraćaju sve putanje vrednost");
+        line(std::string("sve putanje vracaju vrednost: ") + (returns ? "da" : "ne"));
+        if (!returns) throw error(function.name, "ne vracaju sve putanje vrednost");
     }
     return {std::move(ctx.expressionTypes), std::move(ctx.calls)};
 }
@@ -48,7 +48,7 @@ void TypeResolver::analyzeStatement(const ast::Stmt& stmt, Context& ctx) const {
         Kind initializer = analyzeExpression(decl->initializer, ctx);
         requireType(initializer, decl->type.kind, decl->name, "inicijalizator");
         line(decl->name.lexeme + ": " + typeName(decl->type.kind)
-             + " ← inicijalizator: " + typeName(initializer));
+             + " <- inicijalizator: " + typeName(initializer));
     } else if (const auto* assign = std::get_if<ast::Assign>(&stmt.node)) {
         //Slicno kao za deklaraciju samo sto ovde imamo: ime = expression
         //posto smo iz name_resolver dobili tip promenljive, dovoljno je samo da 
@@ -56,7 +56,7 @@ void TypeResolver::analyzeStatement(const ast::Stmt& stmt, Context& ctx) const {
         Kind value = analyzeExpression(assign->value, ctx);
         Kind expected = variableType(assign->name, ctx);
         requireType(value, expected, assign->name, "dodela");
-        line(assign->name.lexeme + ": " + typeName(expected) + " ← izraz: " + typeName(value));
+        line(assign->name.lexeme + ": " + typeName(expected) + " <- izraz: " + typeName(value));
     } else if (const auto* call = std::get_if<ast::CallStatement>(&stmt.node)) {
         //Analiza poziva funkcije
         analyzeCall(call->call, ctx);
@@ -68,7 +68,7 @@ void TypeResolver::analyzeStatement(const ast::Stmt& stmt, Context& ctx) const {
         //proverava povratnu vrednost te expression
         Kind value = analyzeExpression(returned->value, ctx);
         requireType(value, ctx.returnType, returned->keyword, "povratna vrednost");
-        line("return: " + typeName(value) + " → " + typeName(ctx.returnType));
+        line("return: " + typeName(value) + " -> " + typeName(ctx.returnType));
     } else if (const auto* branch = std::get_if<ast::If>(&stmt.node)) {
         //Ovde proverava da li je uslov unutar if-a i else-a tipa bool
         requireType(analyzeExpression(branch->condition, ctx), BOOL, branch->keyword, "if uslov");
@@ -102,7 +102,7 @@ Kind TypeResolver::analyzeExpression(const ast::Expr& expr, Context& ctx) const 
         //expression koji dolazi nakon toga mora biti INT ili BOOL u zavisnosti
         //od toga da li je u pitanju - ili !
         type = unaryType(unary->op, analyzeExpression(*unary->right, ctx));
-        line(unary->op.lexeme + " " + typeName(type) + " → " + typeName(type));
+        line(unary->op.lexeme + " " + typeName(type) + " -> " + typeName(type));
     } else {
         type = analyzeBinary(std::get<ast::Binary>(expr.node), ctx);
     }
@@ -126,7 +126,7 @@ Kind TypeResolver::analyzeCall(const ast::FunctionCall& call, Context& ctx) cons
     //Povezujemo poziv funkcije sa njenom deklaracijom/definicijom
     ctx.calls.emplace(&call, it->second);
     Kind type = it->second->returnType.kind;
-    line("poziv " + signature + " → " + typeName(type) + " @" + position(call.name));
+    line("poziv " + signature + " -> " + typeName(type) + " @" + position(call.name));
     return type;
 }
 
@@ -137,7 +137,7 @@ Kind TypeResolver::analyzeBinary(const ast::Binary& binary, Context& ctx) const 
     Kind right = analyzeExpression(*binary.right, ctx);
     const auto& op = binary.op;
     Kind result = binaryType(op, left, right);
-    line(typeName(left) + " " + op.lexeme + " " + typeName(right) + " → " + typeName(result));
+    line(typeName(left) + " " + op.lexeme + " " + typeName(right) + " -> " + typeName(result));
     return result;
 }
 

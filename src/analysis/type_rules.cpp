@@ -6,7 +6,7 @@ std::string typeName(Kind type) {
         case INT: return "int";
         case BOOL: return "bool";
         case STRING: return "string";
-        default: throw std::logic_error("Neočekivan tip: " + std::to_string(type));
+        default: throw std::logic_error("Neocekivan tip: " + std::to_string(type));
     }
 }
 
@@ -15,13 +15,13 @@ std::string position(const Token& token) {
 }
 
 std::invalid_argument error(const Token& token, const std::string& message) {
-    return std::invalid_argument("Semantička greška " + position(token)
+    return std::invalid_argument("Semanticka greska " + position(token)
         + " kod '" + token.lexeme + "': " + message);
 }
 
 void requireType(Kind actual, Kind expected, const Token& at, const std::string& context) {
     if (actual != expected) {
-        throw error(at, context + ": očekuje se " + typeName(expected)
+        throw error(at, context + ": ocekuje se " + typeName(expected)
                     + ", dobijen " + typeName(actual));
     }
 }
@@ -44,11 +44,11 @@ Kind binaryType(const Token& op, Kind left, Kind right) {
             return BOOL;
         case EQUAL_EQUAL: case BANG_EQUAL:
             if (left == STRING || right == STRING) {
-                throw error(op, "poređenje stringova nije podržano");
+                throw error(op, "poredjenje stringova nije podrzano");
             }
-            requireType(right, left, op, "operandi poređenja jednakosti");
+            requireType(right, left, op, "operandi poredjenja jednakosti");
             return BOOL;
-        default: throw std::logic_error("Neočekivan binarni operator: " + op.lexeme);
+        default: throw std::logic_error("Neocekivan binarni operator: " + op.lexeme);
     }
 }
 }

@@ -42,11 +42,11 @@ FunctionResolver::Functions FunctionResolver::analyze(const ast::Program& progra
         const auto key = signature(function);
         auto [it, inserted] = functions.emplace(key, &function);
         if (!inserted) {
-            throw error(function.name, "potpis " + key + " je već definisan (prvi put "
+            throw error(function.name, "potpis " + key + " je vec definisan (prvi put "
                         + position(it->second->name) + ")");
         }
         if (report) {
-            *report << "    " << key << " → " << function.returnType.lexeme
+            *report << "    " << key << " -> " << function.returnType.lexeme
                     << " @" << position(function.name) << '\n';
         }
     }
@@ -60,7 +60,7 @@ FunctionResolver::Functions FunctionResolver::analyze(const ast::Program& progra
             }
         }
         if (program.functions.empty()) {
-            throw std::invalid_argument("Semantička greška: nedostaje int main() bez parametara");
+            throw std::invalid_argument("Semanticka greska: nedostaje int main() bez parametara");
         }
         throw error(program.functions.front().name, "nedostaje int main() bez parametara");
     }
@@ -71,6 +71,6 @@ FunctionResolver::Functions FunctionResolver::analyze(const ast::Program& progra
 }
 
 std::invalid_argument FunctionResolver::error(const Token& token, std::string_view message) {
-    return std::invalid_argument("Semantička greška " + position(token)
+    return std::invalid_argument("Semanticka greska " + position(token)
         + " kod '" + token.lexeme + "': " + std::string(message));
 }

@@ -29,7 +29,7 @@ NameResolver::Variables NameResolver::analyze(const ast::Program& program) {
             Variable variable{name, parameter.type.kind};
             auto [it, inserted] = scopes.back().emplace(name.lexeme, variable);
             if (!inserted) {
-                throw error(name, "parametar je već deklarisan (prvi put "
+                throw error(name, "parametar je vec deklarisan (prvi put "
                             + position(it->second.name) + ")");
             }
             variables.emplace(name, variable);
@@ -65,7 +65,7 @@ void NameResolver::analyzeStatement(const ast::Stmt& stmt) {
         const Token& name = decl->name;
         auto previous = scopes.back().find(name.lexeme);
         if (previous != scopes.back().end()) {
-            throw error(name, "ime je već deklarisano u ovom bloku (prvi put "
+            throw error(name, "ime je vec deklarisano u ovom bloku (prvi put "
                         + position(previous->second.name) + ")");
         }
 
@@ -149,7 +149,7 @@ void NameResolver::requireDeclared(const Token& name) {
 
         variables.emplace(name, it->second);
         line("upotreba " + name.lexeme + " @" + position(name)
-             + " → deklaracija @" + position(it->second.name));
+             + " -> deklaracija @" + position(it->second.name));
         return;
     }
     throw error(name, "ime nije deklarisano u vidljivom opsegu");
@@ -157,7 +157,7 @@ void NameResolver::requireDeclared(const Token& name) {
 
 void NameResolver::enterScope(std::string_view label) {
     //Ulazimo u scope i dodajemo ga na stek
-    line("▸ " + std::string(label));
+    line("> " + std::string(label));
     scopes.emplace_back();
     depth++;
 }
@@ -173,7 +173,7 @@ std::string NameResolver::position(const Token& token) const {
 }
 
 std::invalid_argument NameResolver::error(const Token& token, std::string_view message) const {
-    return std::invalid_argument("Semantička greška " + std::to_string(token.line) + ":"
+    return std::invalid_argument("Semanticka greska " + std::to_string(token.line) + ":"
         + std::to_string(token.column) + " kod '" + (token.kind == EF ? "EOF" : token.lexeme)
         + "': " + std::string(message));
 }

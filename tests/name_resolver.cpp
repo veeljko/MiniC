@@ -24,13 +24,13 @@ TEST_CASE("Initializers see the outer name before shadowing it", "[resolver]") {
     CHECK(variables.at(Token(IDENT, "x", 3, 10)).name.line == 1);
     CHECK(variables.at(Token(IDENT, "x", 3, 10)).type == INT);
     CHECK(report.str() ==
-        "▸ funkcija f\n"
+        "> funkcija f\n"
         "  parametar x: int @1:11\n"
-        "  ▸ blok\n"
-        "    upotreba x @2:13 → deklaracija @1:11\n"
+        "  > blok\n"
+        "    upotreba x @2:13 -> deklaracija @1:11\n"
         "    deklaracija x: int @2:9\n"
-        "    upotreba x @2:22 → deklaracija @2:9\n"
-        "  upotreba x @3:10 → deklaracija @1:11\n");
+        "    upotreba x @2:22 -> deklaracija @2:9\n"
+        "  upotreba x @3:10 -> deklaracija @1:11\n");
 }
 
 TEST_CASE("Parameters and local declarations share the function scope", "[resolver]") {

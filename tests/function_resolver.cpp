@@ -22,16 +22,16 @@ TEST_CASE("Function overloads resolve to their original declarations", "[functio
     CHECK(functions.at("f#B") == &program.functions[1]);
     CHECK(functions.at("main#") == &program.functions[2]);
     CHECK(report.str() == "  Tabela potpisa:\n"
-                          "    f#I → int @1:5\n"
-                          "    f#B → bool @2:6\n"
-                          "    main# → int @3:5\n");
+                          "    f#I -> int @1:5\n"
+                          "    f#B -> bool @2:6\n"
+                          "    main# -> int @3:5\n");
 }
 
 TEST_CASE("Return types and parameter names do not distinguish overloads", "[functions]") {
     auto program = RecursiveParser(Lexer::consume(
         "int f(int x){}\nbool f(int y){} int main(){}")).parse();
     REQUIRE_THROWS_WITH(FunctionResolver().analyze(program),
-        "Semantička greška 2:6 kod 'f': potpis f#I je već definisan (prvi put 1:5)");
+        "Semanticka greska 2:6 kod 'f': potpis f#I je vec definisan (prvi put 1:5)");
 }
 
 TEST_CASE("Each program requires its own int main without parameters", "[functions]") {

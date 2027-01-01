@@ -35,7 +35,7 @@ TEST_CASE("main requires an explicit int return type before inference", "[auto]"
         CAPTURE(source);
         Analysis analysis(source);
         REQUIRE_THROWS_WITH(analysis.infer(),
-            "Semantička greška 1:6 kod 'main': main mora imati potpis int main()");
+            "Semanticka greska 1:6 kod 'main': main mora imati potpis int main()");
         CHECK(analysis.program.functions[0].returnType.kind == AUTO);
     }
 }
@@ -115,7 +115,7 @@ TEST_CASE("auto reports cycles without partially replacing types", "[auto]") {
     }) {
         CAPTURE(source);
         Analysis analysis(std::string("int main(){auto a=1; auto b=f(); return a;} ") + source);
-        REQUIRE_THROWS_WITH(analysis.infer(), Catch::Matchers::ContainsSubstring("ciklična zavisnost"));
+        REQUIRE_THROWS_WITH(analysis.infer(), Catch::Matchers::ContainsSubstring("ciklicna zavisnost"));
         const auto& first = analysis.program.functions[0].body.statements[0];
         CHECK(std::get<ast::VarDeclaration>(first.node).type.kind == AUTO);
         for (const auto& [token, variable] : analysis.variables) CHECK(variable.type == AUTO);

@@ -39,10 +39,10 @@ TEST_CASE("Type report includes operators and return paths", "[types]") {
     std::ostringstream report;
     auto result = analyze(program, TypeResolver(report));
     CHECK(result.expressionTypes.size() == 3);
-    CHECK(report.str() == "  main# → int\n"
-                          "    int + int → int\n"
-                          "    return: int → int\n"
-                          "    sve putanje vraćaju vrednost: da\n");
+    CHECK(report.str() == "  main# -> int\n"
+                          "    int + int -> int\n"
+                          "    return: int -> int\n"
+                          "    sve putanje vracaju vrednost: da\n");
 }
 
 TEST_CASE("Branches, blocks and loops check types and return paths", "[types]") {
@@ -62,7 +62,7 @@ TEST_CASE("Branches, blocks and loops check types and return paths", "[types]") 
         CAPTURE(source);
         auto invalid = parse(source);
         REQUIRE_THROWS_WITH(analyze(invalid, TypeResolver{}),
-            "Semantička greška 1:5 kod 'main': ne vraćaju sve putanje vrednost");
+            "Semanticka greska 1:5 kod 'main': ne vracaju sve putanje vrednost");
     }
 }
 
@@ -81,5 +81,5 @@ TEST_CASE("Type errors are detected even after return and inside else", "[types]
 TEST_CASE("A missing overload reports the call position and argument types", "[types]") {
     auto program = parse("int main(){\n  main(1,true,\"x\"); return 0;}");
     REQUIRE_THROWS_WITH(analyze(program, TypeResolver{}),
-        "Semantička greška 2:3 kod 'main': ne postoji potpis main#IBS");
+        "Semanticka greska 2:3 kod 'main': ne postoji potpis main#IBS");
 }

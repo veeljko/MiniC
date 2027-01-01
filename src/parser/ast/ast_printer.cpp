@@ -135,5 +135,5 @@ void AstPrinter::print(const ast::Program& program) {
     std::ofstream file(path);
     file << text;
     file.close();
-    if (!file) throw std::runtime_error("Neuspešan upis u " + path.string());
+    if (!file) throw std::runtime_error("Neuspesan upis u " + path.string());
 }

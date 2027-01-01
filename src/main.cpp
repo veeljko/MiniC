@@ -21,7 +21,7 @@ static void analyze(ast::Program& program) {
         report << "1. Opsezi i promenljive\n";
         auto variables = NameResolver(report).analyze(program);
 
-        report << "\n2. Zaključivanje tipova za auto\n";
+        report << "\n2. Zakljucivanje tipova za auto\n";
         AutoResolver(report).analyze(program, variables);
 
         report << "\n3. Potpisi funkcija\n";
@@ -29,13 +29,13 @@ static void analyze(ast::Program& program) {
 
         report << "\n4. Tipovi izraza i povratne vrednosti\n";
         TypeResolver(report).analyze(program, variables, functions);
-        report << "\nSemantička analiza je uspešna.\n";
+        report << "\nSemanticka analiza je uspesna.\n";
     } catch (const std::invalid_argument& error) {
         report << '\n' << error.what() << '\n';
         throw;
     }
     report.close();
-    if (!report) throw std::runtime_error("Neuspešan upis u " + path.string());
+    if (!report) throw std::runtime_error("Neuspesan upis u " + path.string());
 }
 
 int main(int argc, char* argv[]) {
