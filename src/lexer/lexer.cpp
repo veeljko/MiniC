@@ -29,6 +29,7 @@ std::string Lexer::normalize(std::string source) {
 
 Kind Lexer::keywordOrIdent(std::string_view text) {
     if (text == "int") return INT;
+    if (text == "float") return FLOAT;
     if (text == "bool") return BOOL;
     if (text == "string") return STRING;
     if (text == "auto") return AUTO;

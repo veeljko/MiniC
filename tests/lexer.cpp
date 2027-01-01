@@ -39,6 +39,13 @@ TEST_CASE("Keywords must match a whole identifier with exact case", "[lexer]") {
     });
 }
 
+TEST_CASE("Float declarations use the keyword and a real literal", "[lexer]") {
+    checkTokens(Lexer::consume("float x = 3.14; Float floats"), {
+        {FLOAT, "float"}, {IDENT, "x"}, {ASSIGN, "="}, {REAL_LITERAL, "3.14"}, {SEMICOLON, ";"},
+        {IDENT, "Float"}, {IDENT, "floats"}
+    });
+}
+
 TEST_CASE("Adjacent symbols use the longest matching operator", "[lexer]") {
     checkTokens(Lexer::consume("(){},;===!!=<<=>>=+-*/"), {
         {LPAREN, "("}, {RPAREN, ")"}, {LBRACE, "{"}, {RBRACE, "}"},
