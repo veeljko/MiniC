@@ -83,3 +83,25 @@ TEST_CASE("A missing overload reports the call position and argument types", "[t
     REQUIRE_THROWS_WITH(analyze(program, TypeResolver{}),
         "Semanticka greska 2:3 kod 'main': ne postoji potpis main#IBS");
 }
+
+TEST_CASE("Division by a constant zero is rejected", "[types]") {
+    for (auto expression : {"10/0", "10/-0", "10/(1-1)", "10/(2-(1+1))", "10/(0*5)",
+                            "10/(1/2)", "1+10/0"}) {
+        CAPTURE(expression);
+        auto program = parse(std::string("int main(){return ") + expression + ";}");
+        REQUIRE_THROWS_AS(analyze(program, TypeResolver{}), std::invalid_argument);
+    }
+    auto program = parse("int main(){return 10/0;}");
+    REQUIRE_THROWS_WITH(analyze(program, TypeResolver{}),
+        "Semanticka greska 1:21 kod '/': nije dozvoljeno deliti nulom");
+}
+
+TEST_CASE("Division by a nonzero or unknown value is allowed", "[types]") {
+    for (auto expression : {"10/2", "0/10", "10/-5", "10/(3-1)", "10/x", "10/(x-x)",
+                            "10/f(0)", "10/(2147483647+1)"}) {
+        CAPTURE(expression);
+        auto program = parse(std::string("int f(int n){return n;} int main(){int x=5; return ")
+                             + expression + ";}");
+        REQUIRE_NOTHROW(analyze(program, TypeResolver{}));
+    }
+}

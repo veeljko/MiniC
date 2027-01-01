@@ -1,5 +1,7 @@
 #include "type_resolver.hpp"
 #include "analysis/type_rules.hpp"
+#include <limits>
+#include <optional>
 #include <utility>
 
 using namespace type_rules;
@@ -130,6 +132,45 @@ Kind TypeResolver::analyzeCall(const ast::FunctionCall& call, Context& ctx) cons
     return type;
 }
 
+// Vrednost izraza ako je poznata pri prevodjenju, inace prazno
+static std::optional<int> constantValue(const ast::Expr& expr) {
+    if (const auto* number = std::get_if<ast::IntLiteral>(&expr.node)) {
+        return number->value;
+    }
+
+    long long result;
+    if (const auto* unary = std::get_if<ast::Unary>(&expr.node)) {
+        auto right = constantValue(*unary->right);
+        if (!right || unary->op.kind != MINUS) return std::nullopt;
+        result = -static_cast<long long>(*right);
+    } else if (const auto* binary = std::get_if<ast::Binary>(&expr.node)) {
+        auto left = constantValue(*binary->left);
+        auto right = constantValue(*binary->right);
+        if (!left || !right) return std::nullopt;
+
+        long long a = *left;
+        long long b = *right;
+        switch (binary->op.kind) {
+            case PLUS: result = a + b; break;
+            case MINUS: result = a - b; break;
+            case STAR: result = a * b; break;
+            case SLASH:
+                if (b == 0) return std::nullopt;
+                result = a / b;
+                break;
+            default: return std::nullopt;
+        }
+    } else {
+        return std::nullopt;
+    }
+
+    // Rezultat koji ne staje u int ne racunamo
+    if (result < std::numeric_limits<int>::min() || result > std::numeric_limits<int>::max()) {
+        return std::nullopt;
+    }
+    return static_cast<int>(result);
+}
+
 Kind TypeResolver::analyzeBinary(const ast::Binary& binary, Context& ctx) const {
     //Ovde moramo prvo da analiziramo levu i desnu expression 
     //i na osnovu toga racunamo tip koji se dobija kada se primeni ta operacija
@@ -137,6 +178,14 @@ Kind TypeResolver::analyzeBinary(const ast::Binary& binary, Context& ctx) const 
     Kind right = analyzeExpression(*binary.right, ctx);
     const auto& op = binary.op;
     Kind result = binaryType(op, left, right);
+
+    if (op.kind == SLASH) {
+        auto divisor = constantValue(*binary.right);
+        if (divisor && *divisor == 0) {
+            throw error(op, "nije dozvoljeno deliti nulom");
+        }
+    }
+
     line(typeName(left) + " " + op.lexeme + " " + typeName(right) + " -> " + typeName(result));
     return result;
 }
