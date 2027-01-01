@@ -28,6 +28,8 @@ add_library(minic_analysis STATIC
 target_link_libraries(minic_analysis PUBLIC minic_parser)
 
 add_executable(minic src/main.cpp)
+# GCC 13 na Windows-u: bez ovoga -O3 pokvari throw; u main.cpp
+target_compile_options(minic PRIVATE -fno-reorder-blocks-and-partition)
 target_compile_definitions(minic PRIVATE MINIC_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(minic PRIVATE minic_analysis)
 
