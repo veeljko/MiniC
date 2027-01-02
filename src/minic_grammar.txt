@@ -28,6 +28,6 @@ equality    = comparison { ("==" | "!=") comparison } ;
 comparison  = term { ("<" | "<=" | ">" | ">=") term } ;
 term        = factor { ("+" | "-") factor } ;
 factor      = unary { ("*" | "/") unary } ;
-unary       = ("-" | "!") unary | primary ;
+unary       = ("-" | "!") unary | "(" ("int" | "float") ")" unary | primary ;
 
 primary     = NUMBER | HEX_LITERAL | OCT_LITERAL | REAL_LITERAL | STRING_LITERAL | "true" | "false" | functionCall | IDENT | "(" expression ")" ;

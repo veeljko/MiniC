@@ -144,6 +144,8 @@ private:
             node.dependsOn(expression(*unary->right));
             return node;
         }
+        // Tip konverzije pise u kodu, pa ne zavisi od izraza
+        if (auto* cast = std::get_if<ast::Cast>(&expr.node)) return nodes.emplace_back(cast->type.kind);
         const auto& binary = std::get<ast::Binary>(expr.node);
         Node& node = nodes.emplace_back(&binary);
         node.dependsOn(expression(*binary.left));

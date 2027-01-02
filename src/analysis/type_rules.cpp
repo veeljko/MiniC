@@ -52,6 +52,11 @@ Kind unaryType(const Token& op, Kind operand) {
     return BOOL;
 }
 
+Kind castType(const Token& type, Kind operand) {
+    requireNumber(operand, type, "konverzija");
+    return type.kind;
+}
+
 Kind binaryType(const Token& op, Kind left, Kind right) {
     switch (op.kind) {
         case PLUS: case MINUS: case STAR: case SLASH:

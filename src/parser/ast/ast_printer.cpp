@@ -118,6 +118,11 @@ struct Printer {
         child(*unary.right);
     }
 
+    void visitCast(const Cast& cast) {
+        line("Cast " + cast.type.lexeme);
+        child(*cast.value);
+    }
+
     void visitBinary(const Binary& binary) {
         line("Binary " + binary.op.lexeme);
         child(*binary.left);

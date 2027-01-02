@@ -213,11 +213,18 @@ Expr RecursiveParser::factor() {
     return expr;
 }
 
-// unary       = ("-" | "!") unary | primary ;
+// unary       = ("-" | "!") unary | "(" ("int" | "float") ")" unary | primary ;
 Expr RecursiveParser::unary() {
     if (match({MINUS, BANG})) {
         Token op = previous();
         return {Unary{op, std::make_unique<Expr>(unary())}};
+    }
+    if (check(LPAREN) && (checkNext(INT) || checkNext(FLOAT))) {
+        match({LPAREN});
+        match({INT, FLOAT});
+        Token type = previous();
+        consume(RPAREN, "ocekuje se ')' posle tipa");
+        return {Cast{type, std::make_unique<Expr>(unary())}};
     }
     return primary();
 }

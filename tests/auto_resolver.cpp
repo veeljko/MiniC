@@ -144,6 +144,14 @@ TEST_CASE("An explicit return type breaks an inference cycle", "[auto]") {
     REQUIRE_NOTHROW(analysis.check());
 }
 
+TEST_CASE("A cast gives auto its type and breaks an inference cycle", "[auto]") {
+    Analysis analysis("auto f(){return (float) f();} int main(){auto x=(int) 2.5; return x;}");
+    analysis.infer();
+    CHECK(analysis.program.functions[0].returnType.kind == FLOAT);
+    for (const auto& [token, variable] : analysis.variables) CHECK(variable.type == INT);
+    REQUIRE_NOTHROW(analysis.check());
+}
+
 TEST_CASE("auto rejects missing and inconsistent return types and invalid expressions", "[auto]") {
     for (auto source : {
         "auto f(){print(1);}",

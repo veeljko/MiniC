@@ -66,6 +66,16 @@ struct Unary {
     }
 };
 
+// (int) izraz ili (float) izraz
+struct Cast {
+    Token type;
+    std::unique_ptr<Expr> value;
+
+    decltype(auto) accept(auto& visitor) const {
+        return visitor.visitCast(*this);
+    }
+};
+
 struct Binary {
     std::unique_ptr<Expr> left;
     Token op;
@@ -78,7 +88,7 @@ struct Binary {
 
 struct Expr {
     std::variant<IntLiteral, FloatLiteral, BoolLiteral, StringLiteral, VarReference,
-                 FunctionCall, Unary, Binary> node;
+                 FunctionCall, Unary, Cast, Binary> node;
 
     decltype(auto) accept(auto& visitor) const {
         //std:visit ce samo da odredi kojoj struktui pripada node

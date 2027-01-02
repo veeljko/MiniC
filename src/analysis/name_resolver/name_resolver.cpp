@@ -125,6 +125,8 @@ void NameResolver::analyzeExpression(const ast::Expr& expression) {
     } else if (const auto* unary = std::get_if<ast::Unary>(&expression.node)) {
         //Slicno za unarnu operaciju
         analyzeExpression(*unary->right);
+    } else if (const auto* cast = std::get_if<ast::Cast>(&expression.node)) {
+        analyzeExpression(*cast->value);
     } else if (const auto* binary = std::get_if<ast::Binary>(&expression.node)) {
         //Slicno za binarnu operaciju
         analyzeExpression(*binary->left);

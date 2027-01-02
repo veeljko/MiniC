@@ -136,6 +136,26 @@ TEST_CASE("Int converts to float implicitly, but not the other way", "[types]") 
     }
 }
 
+TEST_CASE("Explicit casts convert between int and float only", "[types]") {
+    for (auto source : {"int main(){int x=(int) 2.5; return x;}",
+                        "int main(){return (int) (1.5+2);}",
+                        "int main(){float x=(float) 1/2; return (int) x;}",
+                        "int f(int a){return a;} int main(){return f((int) 2.5);}"}) {
+        CAPTURE(source);
+        auto program = parse(source);
+        REQUIRE_NOTHROW(analyze(program, TypeResolver{}));
+    }
+    for (auto source : {"int main(){return (int) true;}",
+                        "int main(){return (int) \"a\";}",
+                        "int main(){return (int) y;}",
+                        "int main(){int x=(float) 1; return x;}",
+                        "int main(){int x=(int) 2.5+1.5; return x;}"}) {
+        CAPTURE(source);
+        auto program = parse(source);
+        REQUIRE_THROWS_AS(analyze(program, TypeResolver{}), std::invalid_argument);
+    }
+}
+
 TEST_CASE("Calls prefer an exact overload, then a single int to float match", "[types]") {
     auto program = parse("int f(int a){return a;} float f(float a){return a;}"
                          "float g(float a, int b){return a;}"
@@ -161,7 +181,7 @@ TEST_CASE("Calls prefer an exact overload, then a single int to float match", "[
 
 TEST_CASE("Division by a constant zero is rejected", "[types]") {
     for (auto expression : {"10/0", "10/-0", "10/(1-1)", "10/(2-(1+1))", "10/(0*5)",
-                            "10/(1/2)", "1+10/0"}) {
+                            "10/(1/2)", "1+10/0", "10/(int) 0", "10/(int) 0.5"}) {
         CAPTURE(expression);
         auto program = parse(std::string("int main(){return ") + expression + ";}");
         REQUIRE_THROWS_AS(analyze(program, TypeResolver{}), std::invalid_argument);
@@ -173,7 +193,8 @@ TEST_CASE("Division by a constant zero is rejected", "[types]") {
 
 TEST_CASE("Division by a nonzero or unknown value is allowed", "[types]") {
     for (auto expression : {"10/2", "0/10", "10/-5", "10/(3-1)", "10/x", "10/(x-x)",
-                            "10/f(0)", "10/(2147483647+1)", "1.5/0"}) {
+                            "10/f(0)", "10/(2147483647+1)", "1.5/0",
+                            "10/(int) 1.5", "10/(float) 0", "10/(int) ((float) 1/2*2)"}) {
         CAPTURE(expression);
         auto program = parse(std::string("int f(int n){return n;} int main(){int x=5; print(")
                              + expression + "); return 0;}");

@@ -108,6 +108,10 @@ Kind TypeResolver::analyzeExpression(const ast::Expr& expr, Context& ctx) const 
         //od toga da li je u pitanju - ili !
         type = unaryType(unary->op, analyzeExpression(*unary->right, ctx));
         line(unary->op.lexeme + " " + typeName(type) + " -> " + typeName(type));
+    } else if (const auto* cast = std::get_if<ast::Cast>(&expr.node)) {
+        Kind value = analyzeExpression(*cast->value, ctx);
+        type = castType(cast->type, value);
+        line("konverzija " + typeName(value) + " -> " + typeName(type));
     } else {
         type = analyzeBinary(std::get<ast::Binary>(expr.node), ctx);
     }
@@ -137,6 +141,15 @@ Kind TypeResolver::analyzeCall(const ast::FunctionCall& call, Context& ctx) cons
 static std::optional<int> constantValue(const ast::Expr& expr) {
     if (const auto* number = std::get_if<ast::IntLiteral>(&expr.node)) {
         return number->value;
+    }
+    if (const auto* cast = std::get_if<ast::Cast>(&expr.node)) {
+        if (cast->type.kind != INT) return std::nullopt;
+        // (int) 0.5 je 0
+        if (const auto* real = std::get_if<ast::FloatLiteral>(&cast->value->node)) {
+            if (real->value < 1) return 0;
+            return std::nullopt;
+        }
+        return constantValue(*cast->value);
     }
 
     long long result;

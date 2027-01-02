@@ -70,6 +70,30 @@ TEST_CASE("AST preserves precedence, associativity, grouping and unary operators
 )");
 }
 
+TEST_CASE("A cast binds tighter than binary operators", "[parser]") {
+    auto program = parse("int f(){return (int) 2.5 * 2 + (x) - -(float) -1;}");
+    CHECK(AstPrinter::format(program) == R"(Program
+  Function int f()
+    Block
+      Return
+        Binary -
+          Binary +
+            Binary *
+              Cast int
+                FloatLiteral 2.5
+              IntLiteral 2
+            VarReference x
+          Unary -
+            Cast float
+              Unary -
+                IntLiteral 1
+)");
+    for (auto expression : {"(int)", "(int 2.5", "(bool) 1", "(string) 1", "int 2.5"}) {
+        CAPTURE(expression);
+        REQUIRE_THROWS_AS(parse(std::string("int f(){return ") + expression + ";}"), std::invalid_argument);
+    }
+}
+
 TEST_CASE("Functions, loops and calls retain source order", "[parser]") {
     auto program = parse(R"(
         int f() {}
