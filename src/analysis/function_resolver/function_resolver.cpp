@@ -33,6 +33,17 @@ std::string FunctionResolver::signature(const ast::FunctionDeclaration& function
     return signature(function.name.lexeme, types);
 }
 
+// f#FI prima poziv f#II, jer int moze da postane float
+bool FunctionResolver::accepts(const std::string& function, const std::string& call) {
+    const auto parameters = function.find('#');
+    if (function.size() != call.size() || parameters != call.find('#')) return false;
+    for (std::size_t i = 0; i < function.size(); ++i) {
+        const bool converts = i > parameters && call[i] == 'I' && function[i] == 'F';
+        if (function[i] != call[i] && !converts) return false;
+    }
+    return true;
+}
+
 FunctionResolver::Functions FunctionResolver::analyze(const ast::Program& program) const {
     Functions functions;
     if (report) *report << "  Tabela potpisa:\n";

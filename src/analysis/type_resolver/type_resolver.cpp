@@ -122,16 +122,14 @@ Kind TypeResolver::analyzeCall(const ast::FunctionCall& call, Context& ctx) cons
     for (const auto& argument : call.arguments) {
         types.push_back(analyzeExpression(argument, ctx));
     }
-    const auto signature = FunctionResolver::signature(call.name.lexeme, types);
-    
+
     //Nalazimo definiciju te funkcije tj bacamo gresku ako ne posotji
-    auto it = ctx.functions.find(signature);
-    if (it == ctx.functions.end()) throw error(call.name, "ne postoji potpis " + signature);
+    auto it = FunctionResolver::select(call.name, types, ctx.functions);
     
     //Povezujemo poziv funkcije sa njenom deklaracijom/definicijom
     ctx.calls.emplace(&call, it->second);
     Kind type = it->second->returnType.kind;
-    line("poziv " + signature + " -> " + typeName(type) + " @" + position(call.name));
+    line("poziv " + it->first + " -> " + typeName(type) + " @" + position(call.name));
     return type;
 }
 

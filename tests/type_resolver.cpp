@@ -136,6 +136,29 @@ TEST_CASE("Int converts to float implicitly, but not the other way", "[types]") 
     }
 }
 
+TEST_CASE("Calls prefer an exact overload, then a single int to float match", "[types]") {
+    auto program = parse("int f(int a){return a;} float f(float a){return a;}"
+                         "float g(float a, int b){return a;}"
+                         "int main(){f(1); f(1.5); g(1,2); return 0;}");
+    auto result = analyze(program, TypeResolver{});
+    const auto& body = program.functions[3].body.statements;
+    for (int i = 0; i < 3; ++i) {
+        CAPTURE(i);
+        const auto& call = std::get<ast::CallStatement>(body[i].node).call;
+        CHECK(result.calls.at(&call) == &program.functions[i]);
+    }
+
+    auto narrowing = parse("int f(int a){return a;} int main(){f(2.5); return 0;}");
+    REQUIRE_THROWS_WITH(analyze(narrowing, TypeResolver{}),
+        "Semanticka greska 1:36 kod 'f': ne postoji potpis f#F");
+    auto ambiguous = parse("int f(int a, float b){return a;} int f(float a, int b){return b;}"
+                           "int main(){f(1,2); return 0;}");
+    REQUIRE_THROWS_WITH(analyze(ambiguous, TypeResolver{}),
+        "Semanticka greska 1:77 kod 'f': poziv f#II je dvosmislen: f#FI ili f#IF");
+    auto names = parse("int fF(int a){return a;} int main(){fI(1); return 0;}");
+    REQUIRE_THROWS_AS(analyze(names, TypeResolver{}), std::invalid_argument);
+}
+
 TEST_CASE("Division by a constant zero is rejected", "[types]") {
     for (auto expression : {"10/0", "10/-0", "10/(1-1)", "10/(2-(1+1))", "10/(0*5)",
                             "10/(1/2)", "1+10/0"}) {

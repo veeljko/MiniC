@@ -94,6 +94,13 @@ TEST_CASE("auto infers float from literals and calls", "[auto]") {
     REQUIRE_NOTHROW(analysis.check());
 }
 
+TEST_CASE("auto uses the overload selected with int to float conversion", "[auto]") {
+    Analysis analysis("auto f(float a){return a;} int main(){auto x=f(1); return 0;}");
+    analysis.infer();
+    for (const auto& [token, variable] : analysis.variables) CHECK(variable.type == FLOAT);
+    REQUIRE_NOTHROW(analysis.check());
+}
+
 TEST_CASE("auto tracks shadowed names, branches, loop returns and strings", "[auto]") {
     Analysis analysis(R"(
         auto message(bool b) {

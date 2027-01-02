@@ -173,10 +173,7 @@ private:
         if (!call.target) {
             std::vector<Kind> types;
             for (const Node* arg : inputs) types.push_back(arg->type);
-            auto signature = FunctionResolver::signature(call.name.lexeme, types);
-            auto it = functions.find(signature);
-            if (it == functions.end()) throw error(call.name, "ne postoji potpis " + signature);
-            call.target = it->second;
+            call.target = FunctionResolver::select(call.name, types, functions)->second;
             node.dependsOn(*call.target);
         }
         return call.target->type;
