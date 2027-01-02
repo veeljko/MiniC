@@ -97,6 +97,24 @@ TEST_CASE("Float values keep their type through variables and calls", "[types]")
         "Semanticka greska 1:16 kod 'x': inicijalizator: ocekuje se int, dobijen float");
 }
 
+TEST_CASE("Arithmetic is float when at least one operand is float", "[types]") {
+    for (auto [expression, type] : {std::pair{"1+2", INT}, {"7/2", INT}, {"1+2.5", FLOAT},
+                                    {"2.5*2", FLOAT}, {"1.5-0.5", FLOAT}, {"7/2.0", FLOAT},
+                                    {"-2.5", FLOAT}, {"-2", INT}, {"1<2.5", BOOL},
+                                    {"2.5>=1.5", BOOL}, {"1==1.0", BOOL}, {"1.5!=2", BOOL}}) {
+        CAPTURE(expression);
+        auto program = parse(std::string("int main(){print(") + expression + "); return 0;}");
+        auto result = analyze(program, TypeResolver{});
+        const auto& print = std::get<ast::Print>(program.functions[0].body.statements[0].node);
+        CHECK(result.expressionTypes.at(&print.value) == type);
+    }
+    for (auto expression : {"1.5+true", "\"a\"*2.5", "true<1.5", "1.5==true", "!1.5"}) {
+        CAPTURE(expression);
+        auto program = parse(std::string("int main(){print(") + expression + "); return 0;}");
+        REQUIRE_THROWS_AS(analyze(program, TypeResolver{}), std::invalid_argument);
+    }
+}
+
 TEST_CASE("Division by a constant zero is rejected", "[types]") {
     for (auto expression : {"10/0", "10/-0", "10/(1-1)", "10/(2-(1+1))", "10/(0*5)",
                             "10/(1/2)", "1+10/0"}) {
@@ -111,10 +129,10 @@ TEST_CASE("Division by a constant zero is rejected", "[types]") {
 
 TEST_CASE("Division by a nonzero or unknown value is allowed", "[types]") {
     for (auto expression : {"10/2", "0/10", "10/-5", "10/(3-1)", "10/x", "10/(x-x)",
-                            "10/f(0)", "10/(2147483647+1)"}) {
+                            "10/f(0)", "10/(2147483647+1)", "1.5/0"}) {
         CAPTURE(expression);
-        auto program = parse(std::string("int f(int n){return n;} int main(){int x=5; return ")
-                             + expression + ";}");
+        auto program = parse(std::string("int f(int n){return n;} int main(){int x=5; print(")
+                             + expression + "); return 0;}");
         REQUIRE_NOTHROW(analyze(program, TypeResolver{}));
     }
 }

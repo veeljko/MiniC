@@ -181,7 +181,8 @@ Kind TypeResolver::analyzeBinary(const ast::Binary& binary, Context& ctx) const 
     const auto& op = binary.op;
     Kind result = binaryType(op, left, right);
 
-    if (op.kind == SLASH) {
+    // Samo int deljenje nulom je greska
+    if (op.kind == SLASH && result == INT) {
         auto divisor = constantValue(*binary.right);
         if (divisor && *divisor == 0) {
             throw error(op, "nije dozvoljeno deliti nulom");

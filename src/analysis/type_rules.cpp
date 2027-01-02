@@ -27,26 +27,41 @@ void requireType(Kind actual, Kind expected, const Token& at, const std::string&
     }
 }
 
+static bool isNumber(Kind type) {
+    return type == INT || type == FLOAT;
+}
+
+static void requireNumber(Kind actual, const Token& at, const std::string& context) {
+    if (!isNumber(actual)) {
+        throw error(at, context + ": ocekuje se int ili float, dobijen " + typeName(actual));
+    }
+}
+
 Kind unaryType(const Token& op, Kind operand) {
-    Kind type = op.kind == MINUS ? INT : BOOL;
-    requireType(operand, type, op, "unarni operator");
-    return type;
+    if (op.kind == MINUS) {
+        requireNumber(operand, op, "unarni operator");
+        return operand;
+    }
+    requireType(operand, BOOL, op, "unarni operator");
+    return BOOL;
 }
 
 Kind binaryType(const Token& op, Kind left, Kind right) {
     switch (op.kind) {
         case PLUS: case MINUS: case STAR: case SLASH:
-            requireType(left, INT, op, "levi operand");
-            requireType(right, INT, op, "desni operand");
-            return INT;
+            requireNumber(left, op, "levi operand");
+            requireNumber(right, op, "desni operand");
+            // Ako je bar jedan float, racuna se u float
+            return left == FLOAT || right == FLOAT ? FLOAT : INT;
         case LESS: case LESS_EQUAL: case GREATER: case GREATER_EQUAL:
-            requireType(left, INT, op, "levi operand");
-            requireType(right, INT, op, "desni operand");
+            requireNumber(left, op, "levi operand");
+            requireNumber(right, op, "desni operand");
             return BOOL;
         case EQUAL_EQUAL: case BANG_EQUAL:
             if (left == STRING || right == STRING) {
                 throw error(op, "poredjenje stringova nije podrzano");
             }
+            if (isNumber(left) && isNumber(right)) return BOOL;
             requireType(right, left, op, "operandi poredjenja jednakosti");
             return BOOL;
         default: throw std::logic_error("Neocekivan binarni operator: " + op.lexeme);
