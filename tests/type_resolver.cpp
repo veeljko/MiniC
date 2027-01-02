@@ -115,6 +115,27 @@ TEST_CASE("Arithmetic is float when at least one operand is float", "[types]") {
     }
 }
 
+TEST_CASE("Int converts to float implicitly, but not the other way", "[types]") {
+    for (auto source : {"int main(){float x=1; return 0;}",
+                        "int main(){float x=1.5; x=2; return 0;}",
+                        "float f(){return 1;} int main(){return 0;}"}) {
+        CAPTURE(source);
+        auto program = parse(source);
+        REQUIRE_NOTHROW(analyze(program, TypeResolver{}));
+    }
+    for (auto source : {"int main(){int x=1.5; return 0;}",
+                        "int main(){int x=1; x=2.5; return 0;}",
+                        "int main(){return 1.5;}",
+                        "int main(){float x=true; return 0;}",
+                        "int main(){bool b=1; return 0;}",
+                        "int main(){if(1.5) return 1; return 0;}",
+                        "int main(){while(1){} return 0;}"}) {
+        CAPTURE(source);
+        auto program = parse(source);
+        REQUIRE_THROWS_AS(analyze(program, TypeResolver{}), std::invalid_argument);
+    }
+}
+
 TEST_CASE("Division by a constant zero is rejected", "[types]") {
     for (auto expression : {"10/0", "10/-0", "10/(1-1)", "10/(2-(1+1))", "10/(0*5)",
                             "10/(1/2)", "1+10/0"}) {

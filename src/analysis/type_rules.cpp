@@ -27,6 +27,12 @@ void requireType(Kind actual, Kind expected, const Token& at, const std::string&
     }
 }
 
+// Kao requireType, ali int sme tamo gde se ocekuje float
+void requireConvertible(Kind actual, Kind expected, const Token& at, const std::string& context) {
+    if (actual == INT && expected == FLOAT) return;
+    requireType(actual, expected, at, context);
+}
+
 static bool isNumber(Kind type) {
     return type == INT || type == FLOAT;
 }

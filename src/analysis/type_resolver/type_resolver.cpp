@@ -47,8 +47,9 @@ void TypeResolver::analyzeStatement(const ast::Stmt& stmt, Context& ctx) const {
         //Ako je statement deklaracija neke promenljive
         //Tada imamo sledece: Tip ime = expression
         //Ovde hocemo da proverimo da li je type od expression isti kao i tip promenljive
+        //ili moze da se pretvori u njega (int u float)
         Kind initializer = analyzeExpression(decl->initializer, ctx);
-        requireType(initializer, decl->type.kind, decl->name, "inicijalizator");
+        requireConvertible(initializer, decl->type.kind, decl->name, "inicijalizator");
         line(decl->name.lexeme + ": " + typeName(decl->type.kind)
              + " <- inicijalizator: " + typeName(initializer));
     } else if (const auto* assign = std::get_if<ast::Assign>(&stmt.node)) {
@@ -57,7 +58,7 @@ void TypeResolver::analyzeStatement(const ast::Stmt& stmt, Context& ctx) const {
         //ispitamo tip expression i proverimo da li se poklapa
         Kind value = analyzeExpression(assign->value, ctx);
         Kind expected = variableType(assign->name, ctx);
-        requireType(value, expected, assign->name, "dodela");
+        requireConvertible(value, expected, assign->name, "dodela");
         line(assign->name.lexeme + ": " + typeName(expected) + " <- izraz: " + typeName(value));
     } else if (const auto* call = std::get_if<ast::CallStatement>(&stmt.node)) {
         //Analiza poziva funkcije
@@ -69,7 +70,7 @@ void TypeResolver::analyzeStatement(const ast::Stmt& stmt, Context& ctx) const {
         //Posto se return sastoji od keyword return i expression, on ovde
         //proverava povratnu vrednost te expression
         Kind value = analyzeExpression(returned->value, ctx);
-        requireType(value, ctx.returnType, returned->keyword, "povratna vrednost");
+        requireConvertible(value, ctx.returnType, returned->keyword, "povratna vrednost");
         line("return: " + typeName(value) + " -> " + typeName(ctx.returnType));
     } else if (const auto* branch = std::get_if<ast::If>(&stmt.node)) {
         //Ovde proverava da li je uslov unutar if-a i else-a tipa bool
