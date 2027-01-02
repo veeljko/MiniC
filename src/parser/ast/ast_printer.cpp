@@ -1,5 +1,6 @@
 ﻿#include "ast_printer.hpp"
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <sstream>
 
@@ -89,6 +90,10 @@ struct Printer {
 
     void visitIntLiteral(const IntLiteral& number) const {
         line("IntLiteral " + std::to_string(number.value));
+    }
+
+    void visitFloatLiteral(const FloatLiteral& number) const {
+        line(std::format("FloatLiteral {}", number.value));
     }
 
     void visitBoolLiteral(const BoolLiteral& literal) const {

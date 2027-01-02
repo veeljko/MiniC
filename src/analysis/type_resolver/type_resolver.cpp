@@ -89,6 +89,8 @@ Kind TypeResolver::analyzeExpression(const ast::Expr& expr, Context& ctx) const 
     Kind type;
     if (std::holds_alternative<ast::IntLiteral>(expr.node)) {
         type = INT;
+    } else if (std::holds_alternative<ast::FloatLiteral>(expr.node)) {
+        type = FLOAT;
     } else if (std::holds_alternative<ast::BoolLiteral>(expr.node)) {
         type = BOOL;
     } else if (std::holds_alternative<ast::StringLiteral>(expr.node)) {

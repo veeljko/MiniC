@@ -86,6 +86,14 @@ TEST_CASE("Only the selected overload supplies the result of an auto call", "[au
     CHECK(result.calls.at(&inner) == &functions[2]);
 }
 
+TEST_CASE("auto infers float from literals and calls", "[auto]") {
+    Analysis analysis("auto half(){return 0.5;} int main(){auto x=half(); auto y=x; return 0;}");
+    analysis.infer();
+    CHECK(analysis.program.functions[0].returnType.kind == FLOAT);
+    for (const auto& [token, variable] : analysis.variables) CHECK(variable.type == FLOAT);
+    REQUIRE_NOTHROW(analysis.check());
+}
+
 TEST_CASE("auto tracks shadowed names, branches, loop returns and strings", "[auto]") {
     Analysis analysis(R"(
         auto message(bool b) {

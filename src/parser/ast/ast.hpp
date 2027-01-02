@@ -16,6 +16,14 @@ struct IntLiteral {
     }
 };
 
+struct FloatLiteral {
+    float value;
+
+    decltype(auto) accept(auto& visitor) const {
+        return visitor.visitFloatLiteral(*this);
+    }
+};
+
 struct BoolLiteral {
     bool value;
 
@@ -69,7 +77,7 @@ struct Binary {
 };
 
 struct Expr {
-    std::variant<IntLiteral, BoolLiteral, StringLiteral, VarReference,
+    std::variant<IntLiteral, FloatLiteral, BoolLiteral, StringLiteral, VarReference,
                  FunctionCall, Unary, Binary> node;
 
     decltype(auto) accept(auto& visitor) const {

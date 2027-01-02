@@ -15,6 +15,7 @@ std::string FunctionResolver::signature(std::string_view name, const std::vector
         switch (type) {
             case BOOL: result += 'B'; break;
             case INT: result += 'I'; break;
+            case FLOAT: result += 'F'; break;
             case STRING: result += 'S'; break;
             default: throw std::invalid_argument("Nepoznat tip parametra");
         }

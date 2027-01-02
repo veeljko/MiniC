@@ -14,11 +14,11 @@ RecursiveParser::RecursiveParser(std::vector<Token> input) : tokens(std::move(in
 Program RecursiveParser::parse() {
     current = 0;
     std::vector<FunctionDeclaration> functions;
-    if (!check(INT) && !check(BOOL) && !check(AUTO)) throw error(peek(), "ocekuje se funkcija");
+    if (!check(INT) && !check(FLOAT) && !check(BOOL) && !check(AUTO)) throw error(peek(), "ocekuje se funkcija");
 
     do { 
         functions.push_back(functionDecl()); 
-    }while (check(INT) || check(BOOL) || check(AUTO));
+    }while (check(INT) || check(FLOAT) || check(BOOL) || check(AUTO));
     
     if (current + 1 < tokens.size() && check(EF)) throw error(peek(), "neocekivan EOF");
     
@@ -26,9 +26,9 @@ Program RecursiveParser::parse() {
     return Program{std::move(functions)};
 }
 
-// functionDecl = ("int" | "bool" | "auto") IDENT "(" [ parameter { "," parameter } ] ")" block ;
+// functionDecl = ("int" | "float" | "bool" | "auto") IDENT "(" [ parameter { "," parameter } ] ")" block ;
 FunctionDeclaration RecursiveParser::functionDecl() {
-    if (!match({INT, BOOL, AUTO})) throw error(peek(), "ocekuje se povratni tip funkcije");
+    if (!match({INT, FLOAT, BOOL, AUTO})) throw error(peek(), "ocekuje se povratni tip funkcije");
 
     Token type = previous();
     Token name = consume(IDENT, "ocekuje se ime funkcije");
@@ -44,9 +44,9 @@ FunctionDeclaration RecursiveParser::functionDecl() {
     return FunctionDeclaration{type, name, std::move(parameters), block()};
 }
 
-// parameter   = ("int" | "bool") IDENT ;
+// parameter   = ("int" | "float" | "bool") IDENT ;
 Parameter RecursiveParser::parameter() {
-    if (!match({INT, BOOL})) throw error(peek(), "ocekuje se tip parametra");
+    if (!match({INT, FLOAT, BOOL})) throw error(peek(), "ocekuje se tip parametra");
 
     Token type = previous();
     Token name = consume(IDENT, "ocekuje se ime parametra");
@@ -55,7 +55,7 @@ Parameter RecursiveParser::parameter() {
 
 // statement   = declaration | assignment | callStmt | printStmt | returnStmt | ifStmt | whileStmt | block ;
 Stmt RecursiveParser::statement() {
-    if (check(INT) || check(BOOL) || check(STRING) || check(AUTO)) return {declaration()};
+    if (check(INT) || check(FLOAT) || check(BOOL) || check(STRING) || check(AUTO)) return {declaration()};
     if (check(IDENT) && checkNext(LPAREN)) return {callStmt()};
     if (check(IDENT)) return {assignment()};
     if (check(PRINT)) return {printStmt()};
@@ -66,9 +66,9 @@ Stmt RecursiveParser::statement() {
     throw error(peek(), "ocekuje se naredba");
 }
 
-// declaration = ("int" | "bool" | "string" | "auto") IDENT "=" expression ";" ;
+// declaration = ("int" | "float" | "bool" | "string" | "auto") IDENT "=" expression ";" ;
 VarDeclaration RecursiveParser::declaration() {
-    if (!match({INT, BOOL, STRING, AUTO})) throw error(peek(), "ocekuje se tip promenljive");
+    if (!match({INT, FLOAT, BOOL, STRING, AUTO})) throw error(peek(), "ocekuje se tip promenljive");
 
     Token type = previous();
     Token name = consume(IDENT, "ocekuje se ime promenljive");
@@ -222,7 +222,7 @@ Expr RecursiveParser::unary() {
     return primary();
 }
 
-// primary     = NUMBER | HEX_LITERAL | OCT_LITERAL | STRING_LITERAL | "true" | "false" | functionCall | IDENT | "(" expression ")" ;
+// primary     = NUMBER | HEX_LITERAL | OCT_LITERAL | REAL_LITERAL | STRING_LITERAL | "true" | "false" | functionCall | IDENT | "(" expression ")" ;
 Expr RecursiveParser::primary() {
     if (match({NUMBER, HEX_LITERAL, OCT_LITERAL})) {
         const Token& token = previous();
@@ -238,6 +238,14 @@ Expr RecursiveParser::primary() {
         const auto [ptr, ec] = std::from_chars(text.data(), end, value, base);
         if (ec != std::errc{} || ptr != end) throw error(token, "neispravan ili prevelik ceo broj");
         return {IntLiteral{value}};
+    }
+    if (match({REAL_LITERAL})) {
+        const Token& token = previous();
+        const auto end = token.lexeme.data() + token.lexeme.size();
+        float value;
+        const auto [ptr, ec] = std::from_chars(token.lexeme.data(), end, value);
+        if (ec != std::errc{} || ptr != end) throw error(token, "realan broj ne staje u float");
+        return {FloatLiteral{value}};
     }
     if (match({STRING_LITERAL})) {
         const auto& text = previous().lexeme;

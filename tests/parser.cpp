@@ -29,6 +29,23 @@ TEST_CASE("Hexadecimal and octal literals respect the int range", "[parser]") {
     REQUIRE_THROWS_AS(parse("int f(){return 0o20000000000;}"), std::invalid_argument);
 }
 
+TEST_CASE("Float is a variable, parameter and return type", "[parser]") {
+    auto program = parse("float f(float a){float b=2.5; return 1e3;} float g(){return 0.1;}");
+    CHECK(AstPrinter::format(program) == R"(Program
+  Function float f(float a)
+    Block
+      VarDeclaration float b
+        FloatLiteral 2.5
+      Return
+        FloatLiteral 1000
+  Function float g()
+    Block
+      Return
+        FloatLiteral 0.1
+)");
+    REQUIRE_THROWS_AS(parse("float f(){return 1e50;}"), std::invalid_argument);
+}
+
 TEST_CASE("AST preserves precedence, associativity, grouping and unary operators", "[parser]") {
     auto program = parse("bool f(int a, bool b) { return a - 2 - 3 * -(4 + 5) < 0 == !b; }");
     CHECK(AstPrinter::format(program) == R"(Program

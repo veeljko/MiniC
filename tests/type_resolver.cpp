@@ -84,6 +84,19 @@ TEST_CASE("A missing overload reports the call position and argument types", "[t
         "Semanticka greska 2:3 kod 'main': ne postoji potpis main#IBS");
 }
 
+TEST_CASE("Float values keep their type through variables and calls", "[types]") {
+    auto program = parse("float f(float a){return a;} bool f(int a){return true;}"
+                         "int main(){float x=2.5; x=f(x); print(x); return 0;}");
+    auto result = analyze(program, TypeResolver{});
+    const auto& body = program.functions[2].body.statements;
+    CHECK(result.expressionTypes.at(&std::get<ast::VarDeclaration>(body[0].node).initializer) == FLOAT);
+    CHECK(result.expressionTypes.at(&std::get<ast::Assign>(body[1].node).value) == FLOAT);
+
+    auto invalid = parse("int main(){int x=2.5; return 0;}");
+    REQUIRE_THROWS_WITH(analyze(invalid, TypeResolver{}),
+        "Semanticka greska 1:16 kod 'x': inicijalizator: ocekuje se int, dobijen float");
+}
+
 TEST_CASE("Division by a constant zero is rejected", "[types]") {
     for (auto expression : {"10/0", "10/-0", "10/(1-1)", "10/(2-(1+1))", "10/(0*5)",
                             "10/(1/2)", "1+10/0"}) {

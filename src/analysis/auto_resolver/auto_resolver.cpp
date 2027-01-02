@@ -126,6 +126,7 @@ private:
 
     Node& expression(const ast::Expr& expr) {
         if (std::holds_alternative<ast::IntLiteral>(expr.node)) return nodes.emplace_back(INT);
+        if (std::holds_alternative<ast::FloatLiteral>(expr.node)) return nodes.emplace_back(FLOAT);
         if (std::holds_alternative<ast::BoolLiteral>(expr.node)) return nodes.emplace_back(BOOL);
         if (std::holds_alternative<ast::StringLiteral>(expr.node)) return nodes.emplace_back(STRING);
         if (auto* ref = std::get_if<ast::VarReference>(&expr.node)) {

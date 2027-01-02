@@ -4,6 +4,7 @@ namespace type_rules {
 std::string typeName(Kind type) {
     switch (type) {
         case INT: return "int";
+        case FLOAT: return "float";
         case BOOL: return "bool";
         case STRING: return "string";
         default: throw std::logic_error("Neocekivan tip: " + std::to_string(type));
